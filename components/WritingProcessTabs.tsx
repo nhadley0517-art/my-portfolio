@@ -73,7 +73,7 @@ export default function WritingProcessTabs() {
           transition: color 0.2s ease, border-color 0.2s ease;
           white-space: nowrap;
         }
-        .wpt-tab:hover { color: #13181B; border-color: #BFBAB4; }
+        @media (hover: hover) and (pointer: fine) { .wpt-tab:hover { color: #13181B; border-color: #BFBAB4; } }
         .wpt-tab.is-active { color: #13181B; font-weight: 600; border-color: #FD8973; }
 
         @media (max-width: 700px) {

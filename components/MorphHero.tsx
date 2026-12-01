@@ -8,11 +8,11 @@ import { PhoneSceneSlot } from "@/components/PhoneScene";
 import { SELECTED_WORK } from "@/lib/workData";
 
 export const morphLayoutId = (slug: string) => `sw-morph-${slug}`;
-export const MORPH_TRANSITION = { duration: 0.6, ease: [0.22, 1, 0.36, 1] as const };
+export const MORPH_TRANSITION = { duration: 0.42, ease: [0.23, 1, 0.32, 1] as const };
 // When the flight has landed. The handoff to the real hero waits for this
 // *and* for the hero's media to have loaded, whichever comes last.
-const LAND_MS = 550;
-const HANDOFF = { duration: 0.3 };
+const LAND_MS = 380;
+const HANDOFF = { duration: 0.2 };
 
 /** What rides along in the flight: a copy of the thumbnail itself, picking
  *  up its playback where it is, so takeoff is seamless. */

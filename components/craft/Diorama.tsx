@@ -57,6 +57,9 @@ const fmtHour = (h: number) => {
   return `${hh % 12 || 12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "AM" : "PM"}`;
 };
 
+/** What the line under the scene suggests: live, a forced preview, or mid-drag. */
+const HINTS = ["drag the scene to change the time", "preview time", "let go to return to Reno time"];
+
 const TOD_LABEL: Record<TimeOfDay, { name: string; dot: string }> = {
   day: { name: "Daytime", dot: "#F5B82E" },
   golden: { name: "Golden hour", dot: "#F0743A" },
@@ -1525,13 +1528,33 @@ export default function Diorama({ height = 320 }: { height?: number }) {
       />
       <div ref={bubbleRef} className="d-bubble" aria-hidden />
       {view && label && (
+        // The line never changes width. Every name and every hint it can
+        // show sits in a slot as wide as its longest option (the font is
+        // monospace, so that's exact), and the current one crossfades in. So
+        // scrubbing through the day swaps words without nudging the line.
         <p className="d-clock" title="The light in the scene follows the time where I live.">
-          <span className="d-dot" style={{ background: label.dot }} />
-          {view.live ? `${label.name} in Reno, NV` : label.name}
+          <span className="d-slot is-end">
+            {Object.values(TOD_LABEL).map((l) => (
+              <span key={l.name} className={l === label ? "is-on" : undefined} aria-hidden={l !== label}>
+                <span className="d-dot" style={{ background: l.dot }} />
+                {l.name}
+              </span>
+            ))}
+          </span>
+          <span>in Reno, NV</span>
           <span className="d-sep">·</span>
           <time ref={timeRef}>{fmtHour(view.hour)}</time>
           <span className="d-sep">·</span>
-          <span className="d-hint">{view.live ? (view.forced ? "preview time" : "drag the scene to change the time") : "let go to return to Reno time"}</span>
+          <span className="d-slot d-hint">
+            {HINTS.map((h) => {
+              const on = h === (view.live ? (view.forced ? HINTS[1] : HINTS[0]) : HINTS[2]);
+              return (
+                <span key={h} className={on ? "is-on" : undefined} aria-hidden={!on}>
+                  {h}
+                </span>
+              );
+            })}
+          </span>
         </p>
       )}
       <style>{`
@@ -1543,9 +1566,15 @@ export default function Diorama({ height = 320 }: { height?: number }) {
           font-size: 11.5px; letter-spacing: 0.01em; color: #8A8F98;
           font-variant-numeric: tabular-nums;
         }
-        .d-dot { width: 7px; height: 7px; border-radius: 2px; flex: none; transition: background .4s; }
+        .d-dot { width: 7px; height: 7px; border-radius: 2px; flex: none; }
         .d-sep { color: #C4C7CC; }
-        .d-clock time { color: #13181B; }
+        /* "12:00 PM" is the widest the clock gets, so it holds that width. */
+        .d-clock time { display: inline-block; min-width: 8ch; text-align: center; color: #13181B; }
+        /* Options stack in one cell, so the slot is as wide as the longest. */
+        .d-slot { display: inline-grid; }
+        .d-slot > span { grid-area: 1 / 1; opacity: 0; transition: opacity .2s cubic-bezier(0.23, 1, 0.32, 1); }
+        .d-slot > span.is-on { opacity: 1; }
+        .d-slot.is-end > span { display: inline-flex; align-items: center; gap: 8px; justify-self: end; }
         .d-hint { color: #A8ABB2; }
         .d-bubble {
           position: absolute; left: 0; top: 0; pointer-events: none;

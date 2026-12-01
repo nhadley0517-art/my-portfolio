@@ -407,7 +407,7 @@ export default function ArchiveProjectPage({ project, variant = "page", onClose 
             cursor: pointer;
             transition: color 0.15s ease;
           }
-          .archive-back-arrow:hover { color: #6B7280; }
+          @media (hover: hover) and (pointer: fine) { .archive-back-arrow:hover { color: #6B7280; } }
         }
         .cs-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #9CA3AF; margin: 0 0 10px; }
         .cs-brief { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -463,15 +463,13 @@ export default function ArchiveProjectPage({ project, variant = "page", onClose 
           text-decoration: none;
           transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
-        .cta-btn:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 12px 28px -8px rgba(0,0,0,0.35);
+        @media (hover: hover) and (pointer: fine) {
+          .cta-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -8px rgba(0,0,0,0.35); }
+          .cta-btn:hover span { transform: translateX(3px); }
         }
+        .cta-btn:active { transform: scale(0.97); transition-duration: 0.1s; }
         .cta-btn span {
           transition: transform 0.2s ease;
-        }
-        .cta-btn:hover span {
-          transform: translateX(3px);
         }
       `}</style>
     </>

@@ -4,9 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 export const NO2_PHONE_VIDEOS = [
-  "/no2-demos/updated-insights.mp4",
-  "/no2-demos/updated-home.mp4",
-  "/no2-demos/updated-logging.mp4",
+  "/no2-demos/insights.mp4",
+  "/no2-demos/home.mp4",
+  "/no2-demos/logging.mp4",
 ] as const;
 
 /* ---- one shared, movable copy of the scene ----

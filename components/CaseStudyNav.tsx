@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useReducedMotion } from "framer-motion";
 import { SideNav } from "@/components/hadley/side-nav";
 
 interface Section {
@@ -35,6 +36,7 @@ const Dot = () => <span className="block size-[5px] rounded-full bg-current" ari
 export default function CaseStudyNav({ sections, inline = false, fullscreen = false }: CaseStudyNavProps) {
   const [activeId, setActiveId] = useState(sections[0]?.id ?? "");
   const [shut, setShut] = useState(false);
+  const reduced = useReducedMotion();
 
   // Remembered between case studies; on a first visit, open only where
   // there's room beside the overlay for the full width.
@@ -99,8 +101,12 @@ export default function CaseStudyNav({ sections, inline = false, fullscreen = fa
     // last one can land short of a long jump.
     setActiveId(id);
     const scroller = getScroller();
-    if (scroller instanceof Element) scroller.scrollTo({ top: scroller.scrollTop + el.getBoundingClientRect().top - scroller.getBoundingClientRect().top, behavior: "smooth" });
-    else window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 88, behavior: "smooth" });
+    const offset = scroller instanceof Element ? el.getBoundingClientRect().top - scroller.getBoundingClientRect().top : el.getBoundingClientRect().top - 88;
+    // A short hop scrolls, so you keep your place; a long jump is instant,
+    // since a long smooth scroll is just waiting.
+    const behavior = Math.abs(offset) > window.innerHeight * 1.5 || reduced ? "instant" : "smooth";
+    if (scroller instanceof Element) scroller.scrollTo({ top: scroller.scrollTop + offset, behavior });
+    else window.scrollTo({ top: window.scrollY + offset, behavior });
   };
 
   const items = sections.map((s) => ({ label: s.label, icon: <Dot /> }));
@@ -120,7 +126,6 @@ export default function CaseStudyNav({ sections, inline = false, fullscreen = fa
           right: calc(50vw + min(50vw - var(--cs-side, 100px), 660px) + 16px);
           top: calc((100vh - min(90vh, 900px)) / 2);
           z-index: 301;
-          transition: right 0.42s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .cs-sidenav.is-overlay.is-fullscreen { left: 24px; right: auto; top: 24px; }
         @media (min-width: 1440px) { .cs-sidenav { display: block; } }
