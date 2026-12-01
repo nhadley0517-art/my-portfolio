@@ -9,19 +9,8 @@ import WritingPost from "@/components/WritingPost";
 import HRBlockContent from "@/components/HRBlockContent";
 import { HRB_ACCENT, HRB_SECTIONS } from "@/lib/hrBlockData";
 import WritingIndex from "@/components/WritingIndex";
+import DrivewayContent, { DRIVEWAY_ACCENT, DRIVEWAY_SECTIONS, DRIVEWAY_SLUG } from "@/components/DrivewayContent";
 import { POSTS } from "@/content/posts";
-
-// Driveway Auto Spa is now a featured case study alongside No.2/Cove/Writing
-// Process, so it gets the same wide shell + section nav treatment instead of
-// the plainer "card" variant every other archive project uses.
-const DRIVEWAY_SLUG = "sales-dashboard";
-const DRIVEWAY_ACCENT = "#FD8973";
-const DRIVEWAY_SECTIONS = [
-  { id: "overview", label: "Overview" },
-  { id: "details", label: "Details" },
-  { id: "what-i-made", label: "What I Made" },
-  { id: "live", label: "Live" },
-];
 
 /** Everything on the home page that opens into an overlay and deserves its
  *  own URL. Defined once at module scope so the provider's identity checks
@@ -66,13 +55,8 @@ export const OVERLAY_REGISTRY: OverlayRegistry = {
   // this same slug — object literals keep the last value for a repeated key.
   [DRIVEWAY_SLUG]: {
     variant: "wide",
-    render: ({ close }) => (
-      <ArchiveProjectPage
-        project={ARCHIVE_PROJECTS.find((p) => p.slug === DRIVEWAY_SLUG)!}
-        variant="overlay"
-        onClose={close}
-      />
-    ),
+    // A featured case study on the shared kit, not the generic archive page.
+    render: ({ close }) => <DrivewayContent variant="overlay" onClose={close} />,
     sidePanel: ({ fullscreen }) => <CaseStudySidePanel sections={DRIVEWAY_SECTIONS} accentColor={DRIVEWAY_ACCENT} fullscreen={fullscreen} />,
   },
   writing: {

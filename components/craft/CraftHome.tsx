@@ -197,7 +197,7 @@ function Timeline({ onOpen }: { onOpen: (slug: string) => void }) {
             <motion.span
               className="c-dot"
               animate={on ? { scale: [0.4, 1.5, 1], backgroundColor: r.color } : { scale: 0.6, backgroundColor: "#CFD1D6" }}
-              transition={{ duration: 0.45, ease: [0.34, 1.56, 0.64, 1] }}
+              transition={{ duration: 0.3, ease: [0.34, 1.56, 0.64, 1] }}
             />
             <div className="c-role">
               <h3>{r.company}</h3>
@@ -270,8 +270,9 @@ export default function CraftHome() {
     const visible = !!r && r.bottom > 0 && r.top < window.innerHeight;
     bumpLaunch();
     // H&R Block's page opens on a small logo eyebrow, not a hero for the
-    // thumbnail to land on, so it opens normally.
-    openSlug(slug, { morph: visible && !NO_MORPH.has(slug) });
+    // thumbnail to land on, so it opens normally. Reduced motion skips the
+    // flight entirely: it's all spatial travel.
+    openSlug(slug, { morph: visible && !NO_MORPH.has(slug) && !reducedMotion() });
   };
 
   // Above the fold the nav's top edge sits level with the hero; as the page
@@ -385,13 +386,15 @@ export default function CraftHome() {
             </div>
             <p>{view === "work" ? "Case studies" : "Interfaces, components, and experiments, made because I wanted to"}</p>
           </div>
+          {/* A quick swap: the old view is gone in 80ms and the new one
+              settles in 180ms, so the switch answers the click right away. A
+              2px blur blends the two states instead of a hard cut. */}
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={view}
-              initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -6, filter: "blur(4px)" }}
-              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, y: 6, filter: "blur(2px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.18, ease: [0.23, 1, 0.32, 1] } }}
+              exit={{ opacity: 0, filter: "blur(2px)", transition: { duration: 0.08, ease: [0.23, 1, 0.32, 1] } }}
             >
               {view === "work" ? (
                 <div className="c-grid">
@@ -487,10 +490,10 @@ export default function CraftHome() {
           transition: background-color 0.18s ease, color 0.18s ease;
         }
         span.c-hl { cursor: default; }
-        .c-hl:hover { background: var(--c); color: #fff; }
+        @media (hover: hover) and (pointer: fine) { .c-hl:hover { background: var(--c); color: #fff; } }
         .c-social { display: flex; gap: 14px; margin-top: 20px; }
         .c-social a { display: grid; place-items: center; width: 28px; height: 28px; margin: -6px; color: #3F454B; transition: color 0.15s ease, transform 0.2s cubic-bezier(0.34,1.56,0.64,1); }
-        .c-social a:hover { color: var(--ink); transform: translateY(-2px); }
+        @media (hover: hover) and (pointer: fine) { .c-social a:hover { color: var(--ink); transform: translateY(-2px); } }
         .c-social svg { width: 16px; height: 16px; fill: currentColor; }
         .c-band { margin: 72px 0 0; }
 
@@ -511,15 +514,20 @@ export default function CraftHome() {
           min-height: 0;
           border-radius: 6px;
           overflow: hidden;
-          transition: outline-color 0.2s ease, outline-offset 0.25s cubic-bezier(0.16,1,0.3,1), transform 0.35s cubic-bezier(0.16,1,0.3,1);
+          transition: outline-color 0.18s ease, outline-offset 0.22s cubic-bezier(0.23,1,0.32,1), transform 0.22s cubic-bezier(0.23,1,0.32,1);
         }
         /* A crisp ring in the project's color, set off from the edge, not
-           a glow: it says "this one" without blurring the work. */
-        .c-tile:hover .c-tile-body {
-          transform: translateY(-2px);
-          outline-color: var(--c);
-          outline-offset: 4px;
+           a glow: it says "this one" without blurring the work. Hover only
+           where there is a real pointer, so a tap on a phone never sticks. */
+        @media (hover: hover) and (pointer: fine) {
+          .c-tile:hover .c-tile-body {
+            transform: translateY(-2px);
+            outline-color: var(--c);
+            outline-offset: 4px;
+          }
         }
+        /* A press gives a little under the pointer. */
+        .c-case-tile:active .c-tile-body { transform: scale(0.985); transition-duration: 0.1s; }
         .c-tile figcaption { margin-top: 12px; font-size: 13px; color: var(--faint); }
         .c-chip {
           display: inline-block;
@@ -529,7 +537,7 @@ export default function CraftHome() {
           color: var(--ink);
           transition: background-color 0.18s ease, color 0.18s ease;
         }
-        .c-tile:hover .c-chip { background: var(--c); color: #fff; }
+        @media (hover: hover) and (pointer: fine) { .c-tile:hover .c-chip { background: var(--c); color: #fff; } }
 
         .c-case { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
         .c-case-media { width: 100%; height: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #E9E9EC; }
@@ -566,7 +574,7 @@ export default function CraftHome() {
           font-size: 11px;
         }
         .c-deck-picks button { padding: 4px 5px; border: 0; border-radius: 3px; background: none; color: var(--faint); cursor: pointer; }
-        .c-deck-picks button:hover { color: var(--ink); }
+        @media (hover: hover) and (pointer: fine) { .c-deck-picks button:hover { color: var(--ink); } }
         .c-deck-picks button.is-on { background: ${C.yellow}; color: var(--ink); }
 
         .c-section { margin-top: 112px; scroll-margin-top: 32px; }
@@ -612,8 +620,8 @@ export default function CraftHome() {
           transform: translateX(-4px);
           transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.16,1,0.3,1);
         }
-        .c-case-tile:hover .c-read { opacity: 1; transform: none; }
-        .c-case-tile:hover .c-chip { background: var(--c); color: #fff; }
+        @media (hover: hover) and (pointer: fine) { .c-case-tile:hover .c-read { opacity: 1; transform: none; } }
+        @media (hover: hover) and (pointer: fine) { .c-case-tile:hover .c-chip { background: var(--c); color: #fff; } }
         .c-soon-media {
           display: grid;
           place-items: center;
@@ -623,8 +631,8 @@ export default function CraftHome() {
           font-size: 13px;
           color: var(--faint);
         }
-        .is-soon:hover .c-tile-body { outline-color: transparent; transform: none; }
-        .is-soon:hover .c-chip { background: none; color: var(--ink); }
+        @media (hover: hover) and (pointer: fine) { .is-soon:hover .c-tile-body { outline-color: transparent; transform: none; } }
+        @media (hover: hover) and (pointer: fine) { .is-soon:hover .c-chip { background: none; color: var(--ink); } }
 
         .c-timeline { position: relative; list-style: none; margin: 0; padding: 0 0 0 28px; max-width: 680px; }
         .c-timeline::before, .c-line {
@@ -649,10 +657,10 @@ export default function CraftHome() {
           box-shadow: 0 0 0 4px #f4f4f5;
         }
         .c-role { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; }
-        .c-role h3 { margin: 0; font-size: 16px; font-weight: 500; color: var(--faint); transition: color 0.4s ease; }
+        .c-role h3 { margin: 0; font-size: 16px; font-weight: 500; color: var(--faint); transition: color 0.25s ease; }
         .c-timeline li.is-on h3 { color: var(--c); }
         .c-role time { font-family: var(--font-geist-mono), monospace; font-size: 11.5px; color: var(--faint); white-space: nowrap; }
-        .c-role-body { opacity: 0.35; transform: translateY(6px); transition: opacity 0.5s ease 0.08s, transform 0.5s cubic-bezier(0.16,1,0.3,1) 0.08s; }
+        .c-role-body { opacity: 0.35; transform: translateY(6px); transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.23,1,0.32,1); }
         .c-timeline li.is-on .c-role-body { opacity: 1; transform: none; }
         .c-role-title { margin: 2px 0 0; font-size: 14px; color: var(--ink); }
         .c-blurb { margin: 6px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
@@ -675,13 +683,13 @@ export default function CraftHome() {
           cursor: pointer;
           transition: background-color 0.2s ease;
         }
-        .c-item:hover { background: color-mix(in srgb, var(--c) 10%, transparent); }
+        @media (hover: hover) and (pointer: fine) { .c-item:hover { background: color-mix(in srgb, var(--c) 10%, transparent); } }
         .c-item-thumb { flex: none; width: 84px; height: 56px; border-radius: 4px; overflow: hidden; background: #E9E9EC; transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.2s ease; }
-        .c-item:hover .c-item-thumb { transform: rotate(-2deg) scale(1.06); box-shadow: 0 0 0 2px var(--c); }
+        @media (hover: hover) and (pointer: fine) { .c-item:hover .c-item-thumb { transform: rotate(-2deg) scale(1.06); box-shadow: 0 0 0 2px var(--c); } }
         .c-item-thumb img, .c-item-thumb video { display: block; width: 100%; height: 100%; object-fit: cover; }
         .c-item-text { font-size: 13px; line-height: 1.45; color: var(--muted); }
         .c-item-text strong { display: block; font-weight: 500; color: var(--ink); transition: color 0.2s ease; }
-        .c-item:hover .c-item-text strong { color: var(--c); }
+        @media (hover: hover) and (pointer: fine) { .c-item:hover .c-item-text strong { color: var(--c); } }
 
         @media (max-width: 1240px) {
           .c-main { width: auto; margin: 0 40px 0 288px; }
@@ -721,12 +729,13 @@ export default function CraftHome() {
           .c-head { flex-direction: column; align-items: flex-start; gap: 10px; }
           .c-head p { text-align: left; }
         }
+        /* Touch: the read link is always shown, since there is no hover to reveal it. */
         @media (hover: none) {
-          .c-tile:hover .c-tile-body { transform: none; outline-color: transparent; }
           .c-read { opacity: 1; transform: none; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .c-role-body, .c-tile-body, .c-item-thumb { transition: none; }
+          .c-role-body, .c-tile-body, .c-item-thumb, .c-item { transition: none; }
+          .c-case-tile:active .c-tile-body, .c-item:active { transform: none; }
         }
       `}</style>
     </div>

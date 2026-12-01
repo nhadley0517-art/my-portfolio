@@ -3,7 +3,9 @@
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-const out = { duration: 0.42, ease: [0.16, 1, 0.3, 1] } as const;
+const out = { duration: 0.26, ease: [0.23, 1, 0.32, 1] } as const;
+/** Keyboard toggles snap: a shortcut should never feel delayed. */
+const snapped = { duration: 0 } as const;
 
 const tones = {
   light: {
@@ -51,9 +53,9 @@ const SHUT = 60;
 const ROW = 36;
 const STEP = 38;
 /** Dither timing, in ms. Folding keeps ahead of the closing frame; building waits for it to open. */
-const OUT = 260;
-const IN = 320;
-const IN_DELAY = 110;
+const OUT = 180;
+const IN = 220;
+const IN_DELAY = 60;
 /** Tag colors: Figma's palette, softened a little, deep enough for white text. Each hover draws one at random. */
 const TAGS = ["#3aa97f", "#3a9ad0", "#df5d3d", "#e8735f", "#d9a531", "#9168d6"];
 
@@ -156,7 +158,11 @@ export function SideNav({
   const was = useRef(shut);
   const pixels = grain > 0;
 
-  function setShut(next: boolean) {
+  /** The last toggle came from the [ key, so it snaps instead of animating. */
+  const [snap, setSnap] = useState(false);
+
+  function setShut(next: boolean, viaKey = false) {
+    setSnap(viaKey);
     setInnerShut(next);
     onCollapsedChange?.(next);
     setTip(null);
@@ -165,7 +171,12 @@ export function SideNav({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement)?.closest("input, textarea, [contenteditable]");
-      if (e.key === "[" && !typing && !e.metaKey && !e.ctrlKey) setShut(!shut);
+      if (e.key !== "[" || typing || e.metaKey || e.ctrlKey) return;
+      // Only the topmost nav answers: with a case study open, its nav, not
+      // the page's underneath.
+      const all = document.querySelectorAll("[data-sidenav]");
+      if (all[all.length - 1] !== nav.current) return;
+      setShut(!shut, true);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -266,7 +277,18 @@ export function SideNav({
     if (was.current === shut) return;
     was.current = shut;
     const el = nav.current;
-    if (!pixels || !el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el) return;
+    // A snap (keyboard) or reduced motion: labels just switch, no dither.
+    if (!pixels || snap || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // Finish anything mid-dither, then set every label to where it ends up,
+      // so a quick key after a click can't leave one stranded.
+      settle();
+      el.querySelectorAll<HTMLElement>("[data-fold]").forEach((word) => {
+        release(word);
+        word.style.opacity = shut ? "0" : "1";
+      });
+      return;
+    }
     settle();
     const dir = shut ? 1 : -1;
     const next: Flight[] = [];
@@ -377,10 +399,11 @@ export function SideNav({
   return (
     <motion.nav
       ref={nav}
+      data-sidenav
       aria-label={title}
       initial={false}
       animate={{ width: shut ? SHUT : OPEN }}
-      transition={out}
+      transition={snap ? snapped : out}
       style={{ borderRadius: radius }}
       className={`relative flex flex-col p-2.5 text-[13px] ${t.panel} ${stroke ? t.stroke : ""} ${className}`}
     >
@@ -447,7 +470,7 @@ export function SideNav({
                   setHovered(null);
                   setTip(null);
                 }}
-                className={`relative flex h-9 items-center gap-3 overflow-hidden rounded-[10px] pl-[11px] outline-none transition-colors duration-150 focus-visible:shadow-[inset_0_0_0_1.5px_currentColor] ${lit ? "text-white" : on ? t.on : t.item}`}
+                className={`relative flex h-9 items-center gap-3 overflow-hidden rounded-[10px] pl-[11px] outline-none transition-[color,transform] duration-150 active:scale-[0.97] focus-visible:shadow-[inset_0_0_0_1.5px_currentColor] ${lit ? "text-white" : on ? t.on : t.item}`}
               >
                 <span data-fold-icon={item.label} className="relative grid size-4 shrink-0 place-items-center">
                   {item.icon}
@@ -484,7 +507,7 @@ export function SideNav({
         onClick={() => setShut(!shut)}
         aria-label={shut ? "Expand sidebar" : "Collapse sidebar"}
         aria-keyshortcuts="["
-        className={`mt-2 flex h-9 items-center gap-3 overflow-hidden rounded-[10px] pl-[11px] outline-none transition-colors ${t.muted}`}
+        className={`mt-2 flex h-9 items-center gap-3 overflow-hidden rounded-[10px] pl-[11px] outline-none transition-[color,background-color,transform] duration-150 active:scale-[0.97] ${t.muted}`}
       >
         <motion.svg
           data-fold-icon="__collapse"
@@ -496,7 +519,7 @@ export function SideNav({
           strokeLinecap="round"
           strokeLinejoin="round"
           animate={{ rotate: shut ? 180 : 0 }}
-          transition={out}
+          transition={snap ? snapped : out}
           aria-hidden
         >
           <rect x="2" y="2.5" width="12" height="11" rx="2.5" />

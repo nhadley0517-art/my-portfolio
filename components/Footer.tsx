@@ -42,7 +42,7 @@ export default function Footer() {
           text-decoration: none;
           transition: color 0.15s ease;
         }
-        .footer-pill-contact:hover { color: #111827; }
+        @media (hover: hover) and (pointer: fine) { .footer-pill-contact:hover { color: #111827; } }
 
         @media (max-width: 700px) {
           .footer-pill { gap: 12px; padding: 8px 14px; }

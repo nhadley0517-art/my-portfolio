@@ -1,8 +1,9 @@
 "use client";
 
 import { createContext, useContext, useState, useCallback, useEffect, useRef, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { createPortal, flushSync } from "react-dom";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { markSeen } from "@/lib/seen";
 
 export type BentoOverlayVariant = "bare" | "card" | "wide";
 
@@ -70,6 +71,19 @@ export function useBentoOverlay() {
 // Slightly softer and slower than a stock modal pop — the panel settles in
 // rather than snapping, which reads as deliberate at this size.
 const panelSpring = { type: "spring" as const, stiffness: 260, damping: 28, mass: 0.9 };
+/** Exits ease out, never in: motion starts fast so closing feels instant. */
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+
+/** How the panel leaves. A keyboard close (Escape) is close to a snap:
+ *  shortcuts shouldn't feel delayed. Reduced motion keeps the fade, no travel. */
+const panelVariants = {
+  exit: ({ quick, still }: { quick: boolean; still: boolean }) =>
+    quick
+      ? { opacity: 0, transition: { duration: 0.1, ease: EASE_OUT } }
+      : still
+        ? { opacity: 0, transition: { duration: 0.16, ease: EASE_OUT } }
+        : { opacity: 0, scale: 0.97, y: 12, filter: "blur(2px)", transition: { duration: 0.18, ease: EASE_OUT } },
+};
 const URL_PARAM = "p";
 
 /** Close (and, for card/wide content, fullscreen-toggle) controls — fixed to
@@ -147,7 +161,10 @@ function OverlayChrome({
           backdrop-filter: blur(6px);
           transition: color 0.15s ease, transform 0.15s ease;
         }
-        .bento-chrome-btn:hover { color: #13181B; transform: scale(1.05); }
+        @media (hover: hover) and (pointer: fine) {
+          .bento-chrome-btn:hover { color: #13181B; transform: scale(1.05); }
+        }
+        .bento-chrome-btn:active { transform: scale(0.94); transition-duration: 0.08s; }
         @media (max-width: 700px) {
           .bento-chrome-btn--fullscreen { display: none; }
         }
@@ -175,6 +192,9 @@ export function BentoOverlayProvider({
   // the next thing opened always starts at its normal size — fullscreen is a
   // per-viewing choice, not a mode that carries over.
   const [fullscreenKey, setFullscreenKey] = useState<string | null>(null);
+  /** The last close came from the keyboard; reset by the next open. */
+  const [quick, setQuick] = useState(false);
+  const still = useReducedMotion() ?? false;
 
   // Portals need `document`, which doesn't exist during SSR — this delays
   // the portal render until after the client mount, the standard fix.
@@ -219,6 +239,7 @@ export function BentoOverlayProvider({
   );
 
   const open = useCallback((content: ReactNode, variant: BentoOverlayVariant, key = "overlay") => {
+    setQuick(false);
     setState({ content, variant, key });
   }, []);
 
@@ -230,6 +251,7 @@ export function BentoOverlayProvider({
       url.searchParams.set(URL_PARAM, slug);
       window.history.pushState({}, "", url);
       pushedRef.current = true;
+      setQuick(false);
       setState(opts?.morph ? { ...next, morphSlug: slug } : next);
     },
     [buildFromSlug]
@@ -239,6 +261,7 @@ export function BentoOverlayProvider({
   // overlay (and forward reopens it) instead of leaving the page behind.
   const syncFromUrl = useCallback(() => {
     const slug = slugFromLocation();
+    if (slug) setQuick(false);
     setState(slug ? buildFromSlug(slug) : null);
   }, [buildFromSlug]);
 
@@ -266,10 +289,25 @@ export function BentoOverlayProvider({
     syncFromUrl();
   }, [syncFromUrl]);
 
+  // Once a case study has been open and left, it's been seen: its section
+  // reveals won't replay this session (see ScrollReveal).
+  const openSlugKey = state?.key.startsWith("slug-") ? state.key.slice(5) : null;
+  const lastSlug = useRef<string | null>(null);
+  useEffect(() => {
+    if (lastSlug.current && lastSlug.current !== openSlugKey) markSeen(lastSlug.current);
+    lastSlug.current = openSlugKey;
+  }, [openSlugKey]);
+
   // Esc closes, and background scroll is locked while any overlay is open.
   useEffect(() => {
     if (!state) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    // Escape is a shortcut, so it closes at near-snap speed: render the quick
+    // exit first, then remove.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      flushSync(() => setQuick(true));
+      close();
+    };
     document.addEventListener("keydown", onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -316,8 +354,8 @@ export function BentoOverlayProvider({
                 className={`bento-overlay-backdrop is-${state.variant}${fullscreen ? " is-fullscreen" : ""}${state.sidePanel ? " has-side" : ""}`}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.22, ease: "easeOut" }}
+                exit={{ opacity: 0, transition: { duration: quick ? 0.1 : 0.18, ease: EASE_OUT } }}
+                transition={{ duration: 0.2, ease: EASE_OUT }}
                 onClick={close}
               >
                 <motion.div
@@ -325,11 +363,14 @@ export function BentoOverlayProvider({
                   // A morph open skips the panel's own scale/slide entrance:
                   // the thumbnail flying into the hero *is* the entrance, and
                   // an ancestor mid-transform would also throw off where
-                  // Framer measures the hero's landing spot.
-                  initial={state.morphSlug ? false : { opacity: 0, scale: 0.96, y: 24, filter: "blur(6px)" }}
+                  // Framer measures the hero's landing spot. Reduced motion
+                  // keeps the fade and drops the travel.
+                  initial={state.morphSlug ? false : still ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 24, filter: "blur(4px)" }}
                   animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-                  exit={{ opacity: 0, scale: 0.97, y: 12, filter: "blur(4px)", transition: { duration: 0.18, ease: "easeIn" } }}
-                  transition={panelSpring}
+                  variants={panelVariants}
+                  custom={{ quick, still }}
+                  exit="exit"
+                  transition={still ? { duration: 0.16, ease: EASE_OUT } : panelSpring}
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className={`bento-overlay-shell ${state.variant}${fullscreen ? " is-fullscreen" : ""}${state.morphSlug ? " is-morphing" : ""}`}>
@@ -456,7 +497,6 @@ export function BentoOverlayProvider({
         @media (min-width: 1024px) {
           .bento-overlay-backdrop.has-side:not(.is-fullscreen) .bento-overlay-shell.wide {
             width: min(calc(100vw - 2 * var(--cs-side, 100px)), 1320px);
-            transition: width 0.42s cubic-bezier(0.16, 1, 0.3, 1);
           }
         }
 

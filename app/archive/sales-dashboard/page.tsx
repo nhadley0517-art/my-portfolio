@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import ArchiveProjectPage from "@/components/ArchiveProjectPage";
+import DrivewayContent from "@/components/DrivewayContent";
+import { OverlayRedirect } from "@/components/CaseStudyShell";
 import { getArchiveProject } from "@/lib/archiveProjectsData";
 
 const project = getArchiveProject("sales-dashboard")!;
@@ -10,5 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default function SalesDashboardPage() {
-  return <ArchiveProjectPage project={project} />;
+  return (
+    <>
+      <OverlayRedirect slug="sales-dashboard" />
+      <DrivewayContent />
+    </>
+  );
 }
