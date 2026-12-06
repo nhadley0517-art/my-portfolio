@@ -1,89 +1,87 @@
 "use client";
 
-import ScrollReveal from "@/components/ScrollReveal";
 import type { Post } from "@/content/posts";
 
-function formatDate(iso: string) {
+export function formatDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
-/** A single written post, rendered inside the shared overlay. Same quiet
- *  type scale and margins as the case studies so writing and work read as
- *  one publication. */
+/** A written post, on the same system as the case studies: a white page and
+ *  one centered reading column, with photos breaking a little wider on gray
+ *  panels. Rendered inside the shared overlay; its sections get the same
+ *  side nav the case studies use. */
 export default function WritingPost({ post, onClose }: { post: Post; onClose?: () => void }) {
   const { Component } = post;
 
   return (
     <div className="cs-body">
-      <section className="pt-14 md:pt-16 pb-4">
-        <div className="max-w-5xl mx-auto" style={{ maxWidth: "680px" }}>
-          <ScrollReveal>
-            <p
-              style={{
-                fontSize: "11px",
-                fontWeight: 500,
-                letterSpacing: "0.16em",
-                textTransform: "uppercase",
-                color: "#9CA3AF",
-                marginBottom: "16px",
-              }}
-            >
-              Writing
-            </p>
-          </ScrollReveal>
+      <article className="wp">
+        <header id="intro" className="wp-head">
+          <p className="wp-date">
+            {formatDate(post.date)} · {post.readingTime} read
+          </p>
+          <h1 className="wp-title">{post.title}</h1>
+        </header>
 
-          <ScrollReveal delay={0.05}>
-            <h1
-              style={{
-                fontSize: "clamp(26px, 3.4vw, 38px)",
-                fontWeight: 600,
-                letterSpacing: "-0.03em",
-                lineHeight: 1.15,
-                color: "#0B0F12",
-                margin: "0 0 18px",
-              }}
-            >
-              {post.title}
-            </h1>
-          </ScrollReveal>
+        <Component />
 
-          <ScrollReveal delay={0.1}>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "13px", color: "#9CA3AF" }}>
-              <span>{formatDate(post.date)}</span>
-              <span aria-hidden>·</span>
-              <span>{post.readingTime} read</span>
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
-
-      <section className="pt-8 pb-16">
-        <div className="max-w-5xl mx-auto" style={{ maxWidth: "680px" }}>
-          <ScrollReveal delay={0.1}>
-            <Component />
-          </ScrollReveal>
-        </div>
-      </section>
-
-      <section className="py-12 border-t border-[#EAEAED]">
-        <div className="max-w-5xl mx-auto" style={{ maxWidth: "680px" }}>
-          <button
-            type="button"
-            onClick={onClose}
-            className="group flex items-center gap-2 text-sm font-semibold text-[#7D8A93] hover:text-[#13181B] transition-colors"
-            style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontFamily: "inherit" }}
-          >
-            <span className="group-hover:-translate-x-1 transition-transform duration-200">←</span>
-            Back to writing
+        <footer className="wp-foot">
+          <button type="button" onClick={onClose} className="wp-back">
+            <span aria-hidden>←</span> Back to writing
           </button>
-        </div>
-      </section>
+        </footer>
+      </article>
+
+      <style>{`
+        .wp {
+          --wp-ink: #171717;
+          --wp-body: #635D58;
+          --wp-label: #928C88;
+          --wp-panel: #F8F8F8;
+          min-height: 100%;
+          padding: 96px 24px 96px;
+          background: #fff;
+          font-family: var(--font-geist-sans), -apple-system, "Segoe UI", system-ui, sans-serif;
+        }
+        .wp > * { max-width: 620px; margin-left: auto; margin-right: auto; }
+
+        .wp-head { margin-bottom: 40px; scroll-margin-top: 32px; }
+        .wp-date { margin: 0 0 10px; font-size: 15px; color: var(--wp-label); }
+        .wp-title { margin: 0; font-size: 26px; font-weight: 500; line-height: 1.3; letter-spacing: -0.015em; color: var(--wp-ink); }
+
+        .wp-p { margin: 0 auto 20px; font-size: 17px; line-height: 1.65; letter-spacing: 0.005em; color: var(--wp-body); }
+        .wp-h2 { margin: 72px auto 14px; font-size: 21px; font-weight: 500; line-height: 1.4; letter-spacing: -0.01em; color: var(--wp-ink); scroll-margin-top: 32px; }
+        .wp-h3 { margin: 40px auto 10px; font-size: 17px; font-weight: 500; color: var(--wp-ink); }
+        .wp-ul, .wp-ol { margin: 0 auto 20px; padding-left: 20px; }
+        .wp-li { margin-bottom: 8px; font-size: 17px; line-height: 1.6; color: var(--wp-body); }
+        .wp-a { color: var(--wp-ink); text-decoration: underline; text-underline-offset: 3px; }
+        .wp-quote { margin: 0 auto 20px; padding-left: 20px; border-left: 2px solid #E6E2DE; }
+        .wp-hr { margin: 56px auto; border: 0; border-top: 1px solid rgba(23,23,23,0.08); }
+
+        /* Media: a gray panel a little wider than the text, with a caption. */
+        .wp > .wp-fig { max-width: 760px; margin: 44px auto 52px; }
+        .wp-panel { display: grid; place-items: center; padding: 40px 24px; border-radius: 12px; background: var(--wp-panel); }
+        .wp-fig figcaption { margin-top: 14px; font-size: 15px; line-height: 1.5; color: var(--wp-label); text-align: center; }
+        .wp-photo { display: block; height: 440px; width: auto; max-width: 100%; object-fit: cover; border-radius: 12px; }
+        .wp-screens { display: flex; justify-content: center; gap: 16px; }
+        .wp-screen { display: block; height: 440px; width: auto; border-radius: 18px; box-shadow: 0 30px 50px -30px rgba(23,23,23,0.35); }
+
+        .wp-foot { margin-top: 96px; padding-top: 28px; border-top: 1px solid rgba(23,23,23,0.08); }
+        .wp-back { display: inline-flex; gap: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; color: var(--wp-label); cursor: pointer; transition: color 0.15s ease, transform 0.1s ease; }
+        .wp-back:active { transform: scale(0.97); }
+        @media (hover: hover) and (pointer: fine) { .wp-back:hover { color: var(--wp-ink); } }
+
+        @media (max-width: 640px) {
+          .wp { padding: 56px 20px 72px; }
+          .wp-title { font-size: 23px; }
+          .wp-p, .wp-li { font-size: 16px; }
+          .wp-panel { padding: 24px 12px; }
+          .wp-photo { height: auto; width: 100%; max-width: 280px; }
+          .wp-screens { width: 100%; gap: 8px; }
+          .wp-screen { height: auto; width: 0; flex: 1; border-radius: 10px; }
+        }
+      `}</style>
     </div>
   );
 }

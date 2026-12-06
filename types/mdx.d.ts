@@ -14,6 +14,8 @@ declare module "*.mdx" {
     date: string;
     readingTime: string;
     tag: string;
+    /** The post's own sections, for the side nav: each id matches a heading. */
+    sections?: { id: string; label: string }[];
   }
 
   export const meta: PostMeta;

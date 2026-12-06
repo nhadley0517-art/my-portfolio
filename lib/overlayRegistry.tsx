@@ -68,8 +68,13 @@ export const OVERLAY_REGISTRY: OverlayRegistry = {
     POSTS.map((post) => [
       `writing/${post.slug}`,
       {
-        variant: "card" as const,
+        // Posts read like the case studies: the wide shell, plus the side nav
+        // when a post lists its sections.
+        variant: "wide" as const,
         render: ({ close }: { close: () => void }) => <WritingPost post={post} onClose={close} />,
+        ...(post.sections
+          ? { sidePanel: ({ fullscreen }: { fullscreen: boolean }) => <CaseStudySidePanel sections={post.sections!} accentColor="#171717" fullscreen={fullscreen} /> }
+          : {}),
       },
     ])
   ),

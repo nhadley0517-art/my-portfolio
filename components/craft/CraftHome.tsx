@@ -12,6 +12,8 @@ import { SegmentedControl } from "@/components/hadley/segmented-control";
 import { CharacterDemo, ProfileDemo, SearchDemo } from "@/components/craft/demos";
 import { PosterDeck, Reveal, reducedMotion } from "@/components/craft/dither";
 import Diorama from "@/components/craft/Diorama";
+import { POSTS } from "@/content/posts";
+import { formatDate } from "@/components/WritingPost";
 
 const EMAIL = "nhadley0517@gmail.com";
 const LINKEDIN = "https://www.linkedin.com/in/noah-hadley/";
@@ -40,10 +42,11 @@ const NAV = [
   { label: "Experience", id: "experience", icon: <Icon d="M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5" /> },
 ];
 
-type View = "work" | "play";
+type View = "work" | "play" | "writing";
 const VIEWS: { value: View; label: string }[] = [
   { value: "work", label: "Selected work" },
   { value: "play", label: "Playground" },
+  { value: "writing", label: "Writing" },
 ];
 /** The hero's top edge, which the side nav lines up with above the fold. */
 const HERO_TOP = 96;
@@ -305,11 +308,12 @@ export default function CraftHome() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (window.location.hash === "#playground") setView("play");
+    if (window.location.hash === "#writing") setView("writing");
   }, []);
 
   const showView = (next: View) => {
     setView(next);
-    history.replaceState(null, "", next === "play" ? "#playground" : window.location.pathname + window.location.search);
+    history.replaceState(null, "", next === "play" ? "#playground" : next === "writing" ? "#writing" : window.location.pathname + window.location.search);
   };
 
   const openPlayground = () => {
@@ -384,7 +388,7 @@ export default function CraftHome() {
             <div className={`c-switch is-${view}`}>
               <SegmentedControl options={VIEWS} value={view} onValueChange={showView} radius={10} />
             </div>
-            <p>{view === "work" ? "Case studies" : "Interfaces, components, and experiments, made because I wanted to"}</p>
+            <p>{view === "work" ? "Case studies" : view === "play" ? "Interfaces, components, and experiments, made because I wanted to" : "Thoughts on design, work, and figuring it out"}</p>
           </div>
           {/* A quick swap: the old view is gone in 80ms and the new one
               settles in 180ms, so the switch answers the click right away. A
@@ -413,6 +417,23 @@ export default function CraftHome() {
                     <video src="/dashboard-demo.mp4" autoPlay muted loop playsInline />
                   </CaseTile>
                 </div>
+              ) : view === "writing" ? (
+                <ol className="c-posts">
+                  {POSTS.map((p) => (
+                    <li key={p.slug}>
+                      <button type="button" className="c-post" style={colorVar(C.orange)} onClick={() => openSlug(`writing/${p.slug}`)}>
+                        <span className="c-post-main">
+                          <span className="c-chip">{p.title}</span>
+                          <span className="c-post-blurb">{p.blurb}</span>
+                        </span>
+                        <span className="c-post-meta">
+                          {formatDate(p.date)} · {p.readingTime}
+                          <span className="c-post-read" aria-hidden>Read →</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
               ) : (
                 <div className="c-grid">
                   <Tile span={2} title="Character Limit" meta="40 characters, try it" color={C.orange}>
@@ -585,6 +606,31 @@ export default function CraftHome() {
         .c-switch [role="radio"] > span:first-child:not(:last-child) { transition: background-color 0.25s ease; }
         .c-switch.is-work [role="radio"] > span:first-child:not(:last-child) { background: ${C.blue}; }
         .c-switch.is-play [role="radio"] > span:first-child:not(:last-child) { background: ${C.pink}; }
+        .c-switch.is-writing [role="radio"] > span:first-child:not(:last-child) { background: ${C.orange}; }
+
+        /* Writing: a plain list, a hairline between posts. */
+        .c-posts { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--hair); }
+        .c-posts li { border-bottom: 1px solid var(--hair); }
+        .c-post {
+          display: flex; align-items: baseline; justify-content: space-between; gap: 24px;
+          width: 100%; padding: 22px 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer;
+          transition: transform 0.1s ease;
+        }
+        .c-post:active { transform: scale(0.99); }
+        .c-post-main { display: grid; gap: 6px; min-width: 0; }
+        .c-post .c-chip { justify-self: start; font-size: 16px; font-weight: 500; }
+        .c-post-blurb { font-size: 14px; line-height: 1.55; color: var(--muted); }
+        .c-post-meta { flex: none; display: grid; justify-items: end; gap: 6px; font-family: var(--font-geist-mono), monospace; font-size: 11.5px; color: var(--faint); }
+        .c-post-read { font-family: var(--font-geist-sans), sans-serif; font-size: 13px; color: var(--c); opacity: 0; transform: translateX(-4px); transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.23,1,0.32,1); }
+        @media (hover: hover) and (pointer: fine) {
+          .c-post:hover .c-chip { background: var(--c); color: #fff; }
+          .c-post:hover .c-post-read { opacity: 1; transform: none; }
+        }
+        @media (hover: none) { .c-post-read { opacity: 1; transform: none; } }
+        @media (max-width: 640px) {
+          .c-post { flex-direction: column; gap: 10px; }
+          .c-post-meta { justify-items: start; grid-auto-flow: column; gap: 12px; }
+        }
         .c-switch [role="radio"][aria-checked="true"] { color: #fff; }
 
         /* While the profile card is being stretched, nothing on the page can
