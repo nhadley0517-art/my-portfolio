@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Activity panel, reworked</title>
+<style>
+:root{
+  --page:#0a0a0a; --app:#131313; --side:#0f0f0f; --card:#191919; --line:#262626;
+  --text:#e9e9e9; --muted:#858585; --faint:#5d5d5d; --hover:#212121; --sel:#2a2a2a;
+  --ease:cubic-bezier(.32,.72,0,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid #7aa2ff;outline-offset:-2px;border-radius:10px}
+
+/* page */
+.page{max-width:1320px;margin:0 auto;padding:20px 20px 24px}
+.head{display:flex;justify-content:flex-end;margin-bottom:16px}
+.head h1{margin:0 0 6px;font-size:22px;font-weight:600;letter-spacing:-.015em}
+.head p{margin:0;color:var(--muted);max-width:560px}
+.seg{display:inline-flex;background:#161616;border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{padding:7px 16px;border-radius:7px;color:var(--muted);font-weight:500;transition:background .2s,color .2s}
+.seg button[aria-pressed="true"]{background:#2a2a2a;color:var(--text)}
+.viewport{width:100%;position:relative}
+.app{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;display:grid;grid-template-columns:216px 1fr 380px;background:var(--app);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.foot{margin:20px 2px 0;color:var(--faint);font-size:12.5px}
+
+.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
+.ico.sm{width:14px;height:14px}
+.ico.lg{width:18px;height:18px}
+
+/* sidebar */
+.side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 12px}
+.chrome{display:flex;gap:4px;margin-bottom:16px}
+.chrome span{width:32px;height:32px;display:grid;place-items:center;border-radius:8px}
+.agent{width:84px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px 8px;border-radius:12px;font-size:12px;color:var(--muted);transition:background .2s,color .2s}
+.agent[aria-current="true"]{background:#1d1d1d;color:var(--text)}
+.agent .tile{position:relative;width:48px;height:48px;border-radius:14px;background:#ececec;display:grid;place-items:center}
+.agent .tile svg{width:28px;height:28px;stroke:#111;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.agent .tile i{position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;border-radius:50%;background:#f59e0b;border:2px solid var(--side)}
+.user{margin-top:auto;display:flex;align-items:center;gap:10px;padding:6px 4px}
+.avatar{width:32px;height:32px;border-radius:50%;background:#c2410c;color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px}
+.avatar.xs{width:18px;height:18px;font-size:10px}
+
+/* main */
+.main{display:flex;flex-direction:column;min-width:0}
+.tabbar{height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 16px}
+.tabs{display:flex;align-items:center;min-width:0}
+.tw{display:grid;grid-template-columns:1fr;transition:grid-template-columns .26s var(--ease),opacity .2s}
+.tw.collapsed{grid-template-columns:0fr;opacity:0}
+.twin{overflow:hidden;min-width:0}
+.tab{position:relative;display:flex;align-items:center;height:32px;border-radius:999px;color:var(--muted);transition:background .2s,color .2s;margin-right:2px}
+.tab[aria-selected="true"]{background:#1f1f1f;color:var(--text)}
+.tab:hover{color:var(--text)}
+.tabmain{display:flex;align-items:center;gap:8px;height:32px;padding:0 14px;white-space:nowrap;border-radius:999px}
+.tabx{width:20px;height:20px;margin-right:6px;margin-left:-6px;border-radius:50%;display:grid;place-items:center;opacity:0;transition:opacity .15s,background .15s}
+.tab:hover .tabx,.tab:focus-within .tabx{opacity:1}
+.tabx:hover{background:#333}
+.plus{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none}
+.plus:hover{background:var(--hover)}
+.tabbar .right{margin-left:auto;display:flex;align-items:center;gap:4px;height:32px}
+.tabbar .right .invite{display:flex;align-items:center;height:32px;padding:0 10px;border-radius:8px;line-height:1}
+.tabbar .right .invite:hover,.tabbar .right .gear:hover{background:var(--hover)}
+.gear{width:32px;height:32px;border-radius:8px;display:grid;place-items:center}
+.gear .ico{color:var(--text)}
+.chat{flex:1;overflow:hidden;padding:8px 40px 0;position:relative}
+.chat-in{max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:12px;animation:rise .22s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.m-u{align-self:flex-end;max-width:80%;background:#242424;border-radius:16px;padding:10px 14px}
+.m-a{max-width:86%;background:#191919;border-radius:16px;padding:12px 14px;color:#dcdcdc}
+.m-a.note{background:none;padding:2px 0;color:var(--muted)}
+.m-u a{color:#9db8ff}
+.composer{flex:none;margin:12px 40px 20px;height:52px;border:1px solid var(--line);background:#171717;border-radius:16px;display:flex;align-items:center;gap:12px;padding:0 12px}
+.composer .ph{color:var(--muted);flex:1}
+.composer .model{color:var(--muted);font-size:13px}
+.composer .circle{width:32px;height:32px;border-radius:50%;background:#efefef;display:grid;place-items:center}
+
+/* activity panel */
+.panel{border-left:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0}
+.panel.swap > *{animation:rise .24s var(--ease)}
+.ph-head{display:flex;justify-content:space-between;align-items:center;height:32px}
+.ph-head .pill{background:#1f1f1f;border-radius:999px;padding:5px 12px;font-weight:500;font-size:13px}
+.lab{font-size:12px;color:var(--muted);padding:4px 4px 0;height:24px;display:flex;align-items:center;gap:6px;width:100%}
+.lab .ico{transition:transform .2s var(--ease)}
+button.lab:hover{color:var(--text)}
+button.lab[aria-expanded="true"] .ico{transform:rotate(90deg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px}
+.row{position:relative;display:flex;align-items:center;border-radius:8px}
+.rowmain{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:40px;padding:8px 12px;border-radius:8px;width:100%}
+.row:hover{background:var(--hover)}
+.grow{flex:1;min-width:0;display:flex;flex-direction:column}
+.t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.age{color:var(--muted);font-size:12px;transition:opacity .15s}
+.me{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.muted{color:var(--muted)}
+.empty{padding:12px;color:var(--muted)}
+.comp-top{display:flex;justify-content:space-between;align-items:flex-start;padding:10px 8px 6px 12px}
+.comp-top .s{font-size:13px}
+.wake{width:48px;height:32px;border-radius:8px;background:#242424;display:grid;place-items:center}
+.wake:hover{background:#2c2c2c}
+
+/* concept tree */
+.tree{position:relative}
+.tree .sel{position:absolute;left:0;top:0;width:0;height:0;background:var(--sel);border-radius:8px;z-index:0;pointer-events:none;transition:transform .3s var(--ease),width .3s var(--ease),height .3s var(--ease)}
+.tree .sel.instant{transition:none}
+.tree .row{z-index:1}
+.tree .row[aria-selected="true"]:hover{background:transparent}
+.tree .row[aria-selected="true"] .t{font-weight:500}
+.kids{margin-left:21px;padding-left:12px;border-left:1px solid #2c2c2c;margin-top:2px}
+.kids .row::before{content:"";position:absolute;left:-13px;top:50%;width:12px;border-top:1px solid #2c2c2c}
+.rw{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s var(--ease),opacity .22s}
+.rw.collapsed{grid-template-rows:0fr;opacity:0}
+.rwin{overflow:hidden;min-height:0;padding-bottom:2px;margin-bottom:-2px}
+.rwin .row{margin-bottom:2px}
+.more{position:absolute;right:8px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:7px;display:grid;place-items:center;opacity:0;transition:opacity .15s,background .15s}
+.more .ico{color:var(--text)}
+.row:hover .more,.row:focus-within .more,.row.menu-open .more{opacity:1}
+.row:hover .age,.row:focus-within .age,.row.menu-open .age{opacity:0}
+.more:hover,.row.menu-open .more{background:#3a3a3a}
+.add .rowmain{color:var(--muted)}
+.add:hover .rowmain{color:var(--text)}
+.fold{display:grid;grid-template-rows:1fr;transition:grid-template-rows .26s var(--ease),opacity .2s}
+.fold.closed{grid-template-rows:0fr;opacity:0}
+.fold > div{overflow:hidden;min-height:0}
+
+/* menu */
+.menu{position:absolute;z-index:50;width:236px;background:#1c1c1c;border:1px solid #2e2e2e;border-radius:12px;padding:6px;box-shadow:0 14px 36px rgba(0,0,0,.55);transform-origin:top right;animation:pop .14s var(--ease)}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.mi{display:flex;align-items:center;gap:12px;width:100%;height:36px;padding:0 10px;border-radius:8px;color:var(--text)}
+.mi .ico{color:#b9b9b9}
+.mi:hover,.mi:focus-visible,.mwrap.open > .mi,.mwrap:hover > .mi{background:#2a2a2a;outline:none}
+.mi .chev{margin-left:auto}
+.msep{height:1px;background:#2a2a2a;margin:6px 4px}
+.mwrap{position:relative}
+.submenu{display:none;position:absolute;right:calc(100% + 8px);top:-7px;width:190px;background:#1c1c1c;border:1px solid #2e2e2e;border-radius:12px;padding:6px;box-shadow:0 14px 36px rgba(0,0,0,.55)}
+.submenu::before{content:"";position:absolute;right:-10px;top:0;bottom:0;width:10px}
+.mwrap:hover > .submenu,.mwrap.open > .submenu{display:block}
+.rename{position:absolute;z-index:5;height:28px;padding:0 8px;background:#0f0f0f;border:1px solid #4a4a4a;border-radius:7px;color:var(--text);font:inherit;outline:none}
+.rename:focus{border-color:#7a7a7a}
+.toast{position:absolute;left:558px;bottom:86px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:16px;background:#232323;border:1px solid #333;border-radius:10px;padding:9px 14px;box-shadow:0 10px 28px rgba(0,0,0,.5);animation:rise .2s var(--ease);white-space:nowrap}
+.toast button{color:#9db8ff;font-weight:500}
+.toast.out{opacity:0;transition:opacity .25s}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="head">
+    <div class="seg" role="group" aria-label="Activity panel version">
+      <button data-a="mode" data-mode="old" aria-pressed="true">Current</button>
+      <button data-a="mode" data-mode="new" aria-pressed="false">Concept</button>
+    </div>
+  </header>
+
+  <div class="viewport" id="viewport">
+    <div class="app" id="app">
+      <aside class="side">
+        <div class="chrome" aria-hidden="true">
+          <span><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M9 5v14"/></svg></span>
+          <span><svg class="ico" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></span>
+          <span><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg></span>
+          <span><svg class="ico" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span>
+        </div>
+        <button class="agent" id="agent" data-a="main" aria-current="true" aria-label="Chief of Staff">
+          <span class="tile"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="4"/><path d="M12 4v4M9 13v1M15 13v1"/></svg><i></i></span>
+          Chief of Staff
+        </button>
+        <div class="user"><span class="avatar">N</span><span>Noah Hadley</span></div>
+      </aside>
+
+      <section class="main">
+        <div class="tabbar">
+          <div class="tabs" id="tabs" role="tablist"></div>
+          <button class="plus" data-a="add" aria-label="New thread"><svg class="ico" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+          <div class="right">
+            <button class="invite">Invite</button>
+            <button class="gear" aria-label="Settings"><svg class="ico lg" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+        </div>
+        <div class="chat" id="chat"></div>
+        <div class="composer">
+          <span class="plus" style="width:28px;height:28px;background:#232323"><svg class="ico sm" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span>
+          <span class="ph" id="ph">Message Chief of Staff</span>
+          <span class="model">GPT-6.2 Sol <span style="color:#a8a8a8">High</span></span>
+          <span class="circle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"><path d="M6 10v4M10 7v10M14 9v6M18 11v2"/></svg></span>
+        </div>
+      </section>
+
+      <aside class="panel" id="panel" aria-label="Activity"></aside>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const scale = () => $('#app').getBoundingClientRect().width / 1280;
+
+const I = {
+  bot:'<svg class="ico" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="4"/><path d="M12 4v4M9 13v1M15 13v1"/></svg>',
+  chat:'<svg class="ico" viewBox="0 0 24 24"><path d="M5 6h14v9H10l-4 3v-3H5z"/></svg>',
+  plus:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>',
+  back:'<svg class="ico" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg>',
+  chev:'<svg class="ico sm" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  file:'<svg class="ico" viewBox="0 0 24 24"><path d="M7 4h7l4 4v12H7z"/><path d="M14 4v4h4"/></svg>',
+  term:'<svg class="ico" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10l3 2-3 2M13 14h3"/></svg>',
+  cloud:'<svg class="ico" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.9A5.5 5.5 0 0 0 7 9.5 4.3 4.3 0 0 0 7 18z"/></svg>',
+  x:'<svg class="ico sm" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  close:'<svg class="ico" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  dots:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.7" fill="currentColor" stroke="none"/></svg>',
+  pin:'<svg class="ico" viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3v1H7v-1l3-3z"/><path d="M12 13v7"/></svg>',
+  pencil:'<svg class="ico" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18z"/><path d="M14 7l3 3"/></svg>',
+  copy:'<svg class="ico" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+  archive:'<svg class="ico" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="4" rx="1"/><path d="M5 9v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>',
+  monitor:'<svg class="ico" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M9 20h6M12 16v4"/></svg>'
+};
+const me = '<span class="me"><span class="avatar xs">N</span>Noah Hadley</span>';
+const sid = () => 'ses_' + Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10);
+
+const state = {
+  mode:'old', active:'main', routines:true, nextId:1,
+  threads:[
+    {id:'t1', sid:sid(), title:'Run a test', sub:'The workspace is available, but it contains no project files. Tell me which repository to open.', age:'12h', cloud:true, started:true, pinned:false,
+     msgs:[{r:'u',h:'run a test'},{r:'a',h:'The workspace is available, but it contains no project files. Tell me which repository to open, or paste the code you want tested.'}]},
+    {id:'t2', sid:sid(), title:'New thread', sub:'', age:'17h', started:false, pinned:false, msgs:[]}
+  ]
+};
+const thread = id => state.threads.find(t => t.id === id);
+const pinnedCount = () => state.threads.filter(t => t.pinned).length;
+const MAIN_MSGS = [
+  {r:'u',h:'how do you work'},
+  {r:'a note',h:'I’ll give you a straightforward overview of how I work and what I can help with.'},
+  {r:'a',h:'I’m Chief of Staff. Tell me the outcome you want, and I can inspect code, make changes, run tests, debug problems, and work with connected apps or repositories. I’ll use the tools and access available in this workspace, and I’ll tell you if something needs a connection or your approval.'},
+  {r:'u',h:'can you look at my portfolio and see any bugs or problems with it?<br><a href="#" onclick="return false">www.noahhadley.com</a>'},
+  {r:'a',h:'I reviewed the live homepage and opened the No. 2 case study. Both loaded. One accessibility issue stood out: the homepage’s images have empty alt attributes. That’s fine for decorative images, but screen-reader users won’t get context from any that carry project information.'}
+];
+
+/* ---------- tabs ---------- */
+function tabHTML(t, collapsed){
+  const sel = state.active === t.id;
+  return `<div class="tw${collapsed?' collapsed':''}" data-id="${t.id}"><div class="twin">
+    <div class="tab" role="tab" aria-selected="${sel}" data-id="${t.id}">
+      <button class="tabmain" data-a="open" data-id="${t.id}">${t.pinned?I.pin:''}<span class="tl">${esc(t.title)}</span></button>
+      <button class="tabx" data-a="archive" data-id="${t.id}" aria-label="Close ${esc(t.title)}">${I.x}</button>
+    </div></div></div>`;
+}
+function mainTab(){
+  return `<div class="tw" data-id="main"><div class="twin"><div class="tab" role="tab" aria-selected="${state.active==='main'}" data-id="main">
+    <button class="tabmain" data-a="main">${I.bot}Chief of Staff</button></div></div></div>`;
+}
+function renderTabs(){ $('#tabs').innerHTML = mainTab() + state.threads.map(t => tabHTML(t)).join(''); }
+
+/* ---------- chat ---------- */
+function chatHTML(){
+  const list = state.active === 'main' ? MAIN_MSGS : thread(state.active).msgs;
+  return `<div class="chat-in">${list.map(m => `<div class="${m.r==='u'?'m-u':'m-a'+(m.r.includes('note')?' note':'')}">${m.h}</div>`).join('')}</div>`;
+}
+function renderChat(){
+  $('#chat').innerHTML = chatHTML();
+  $('#ph').textContent = state.active === 'main' ? 'Message Chief of Staff' : 'Ask anything, or drop a file';
+}
+
+/* ---------- activity panel ---------- */
+const cstatus = () => (state.active === 'main' || thread(state.active).started) ? 'Asleep' : 'Not started';
+const pagesText = () => state.active === 'main' ? 'Pages, files, and apps this Reason makes show up here' : 'No pages or files in this thread.';
+
+function computerCard(){
+  return `<div class="card"><div class="comp-top"><div><div class="t">Chief of Staff's computer</div><div class="s muted" id="cstatus">${cstatus()}</div></div>
+    <button class="wake" aria-label="Open computer">${I.bot}</button></div>
+    <button class="row"><span class="rowmain">${I.file}Files</span></button>
+    <button class="row"><span class="rowmain">${I.term}Terminal</span></button></div>`;
+}
+const head = `<div class="ph-head"><span class="pill">Activity</span>${I.close}</div>`;
+const pagesCard = () => `<div class="card"><div class="empty" id="pages">${pagesText()}</div></div>`;
+
+function oldPanel(){
+  const c = state.active === 'main' ? null : thread(state.active);
+  const agent = c
+    ? `<div class="card"><div class="row"><div class="rowmain">${I.chat}<span class="grow"><span class="t">${esc(c.title)}</span></span>${me}</div></div>
+       <button class="row" data-a="main"><span class="rowmain muted">${I.back}Back to Chief of Staff</span></button></div>`
+    : `<div class="card"><div class="row"><div class="rowmain">${I.bot}<span class="grow"><span class="t">Chief of Staff</span></span>${me}</div></div>
+       <button class="row" data-a="add"><span class="rowmain muted">${I.plus}New thread</span></button></div>`;
+  const list = state.threads.length
+    ? `<div class="card">${state.threads.map(t => `<div class="row" data-id="${t.id}"><button class="rowmain" data-a="open" data-id="${t.id}">${t.pinned?I.pin:I.chat}<span class="grow"><span class="t">${esc(t.title)}</span>${t.sub?`<span class="s">${esc(t.sub)}</span>`:''}</span>${t.cloud?I.cloud:''}<span class="age">${t.age}</span></button>${state.active==='main'?`<button class="more" data-a="menu" data-id="${t.id}" aria-haspopup="menu" aria-label="Options for ${esc(t.title)}">${I.dots}</button>`:''}</div>`).join('')}</div>`
+    : `<div class="card"><div class="empty">No threads yet.</div></div>`;
+  return `${head}<div class="lab">Computer</div>${computerCard()}${agent}
+    <div class="lab">Threads</div>${list}
+    <div class="lab">Routines</div><div class="card"><div class="empty">No routines yet.</div></div>
+    ${pagesCard()}`;
+}
+
+function rowHTML(t, collapsed){
+  const sel = state.active === t.id;
+  return `<div class="rw${collapsed?' collapsed':''}" data-id="${t.id}"><div class="rwin">
+    <div class="row" role="treeitem" aria-selected="${sel}" data-id="${t.id}">
+      <button class="rowmain" data-a="open" data-id="${t.id}">${t.pinned?I.pin:I.chat}<span class="grow"><span class="t">${esc(t.title)}</span>${t.sub?`<span class="s">${esc(t.sub)}</span>`:''}</span>${t.cloud?I.cloud:''}<span class="age">${t.age}</span></button>
+      <button class="more" data-a="menu" data-id="${t.id}" aria-haspopup="menu" aria-label="Options for ${esc(t.title)}">${I.dots}</button>
+    </div></div></div>`;
+}
+function newPanel(){
+  return `${head}<div class="lab">Computer</div>${computerCard()}
+    <div class="lab">Sessions</div>
+    <div class="card tree" role="tree" aria-label="Sessions">
+      <div class="sel" aria-hidden="true"></div>
+      <div class="row" role="treeitem" aria-selected="${state.active==='main'}" data-id="main">
+        <button class="rowmain" data-a="main">${I.bot}<span class="grow"><span class="t">Chief of Staff</span></span>${me}</button>
+      </div>
+      <div class="kids" role="group">
+        <div id="rows">${state.threads.map(t => rowHTML(t)).join('')}</div>
+        <div class="row add"><button class="rowmain" data-a="add">${I.plus}New thread</button></div>
+      </div>
+    </div>
+    <button class="lab" data-a="routines" aria-expanded="${state.routines}">${I.chev}Routines</button>
+    <div class="fold${state.routines?'':' closed'}" id="fold"><div><div class="card"><div class="empty">No routines yet.</div></div></div></div>
+    ${pagesCard()}`;
+}
+
+function renderPanel(animate){
+  closeMenu();
+  const p = $('#panel');
+  p.innerHTML = state.mode === 'old' ? oldPanel() : newPanel();
+  if (animate){ p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap'); }
+  if (state.mode === 'new') position(true);
+}
+
+/* highlight that slides between rows (measured from real rects, so it follows transforms) */
+function position(instant){
+  const tree = $('.tree'), sel = $('.tree .sel'), row = $('.tree [aria-selected="true"]');
+  if (!tree || !sel || !row) return;
+  const s = scale(), tr = tree.getBoundingClientRect(), rr = row.getBoundingClientRect();
+  if (instant) sel.classList.add('instant');
+  sel.style.transform = `translate(${(rr.left - tr.left) / s - tree.clientLeft}px, ${(rr.top - tr.top) / s - tree.clientTop}px)`;
+  sel.style.width = rr.width / s + 'px';
+  sel.style.height = rr.height / s + 'px';
+  if (instant){ void sel.offsetWidth; sel.classList.remove('instant'); }
+}
+function track(ms = 380){
+  const end = performance.now() + ms;
+  (function tick(){ position(true); if (performance.now() < end) requestAnimationFrame(tick); })();
+}
+
+/* ---------- navigation ---------- */
+function syncSelection(){
+  $$('#tabs .tab').forEach(t => t.setAttribute('aria-selected', t.dataset.id === state.active));
+  $('#agent').setAttribute('aria-current', state.active === 'main');
+}
+function go(id){
+  const changed = id !== state.active;
+  state.active = id;
+  syncSelection();
+  if (changed) renderChat();
+  if (state.mode === 'old') { renderPanel(false); return; }
+  $$('.tree .row[data-id]').forEach(r => r.setAttribute('aria-selected', r.dataset.id === id));
+  const s = $('#cstatus'); if (s) s.textContent = cstatus();
+  const pg = $('#pages'); if (pg) pg.textContent = pagesText();
+  position(false);
+}
+
+/* ---------- thread lifecycle ---------- */
+function insertThreadAt(t, idx, animate){
+  state.threads.splice(idx, 0, t);
+  const anim = animate && state.mode === 'new';
+  const tabs = $('#tabs');
+  const tmp = document.createElement('div'); tmp.innerHTML = tabHTML(t, anim);
+  const tabEl = tmp.firstElementChild;
+  tabs.insertBefore(tabEl, tabs.children[idx + 1] || null);
+  if (state.mode === 'new'){
+    const rows = $('#rows');
+    const rt = document.createElement('div'); rt.innerHTML = rowHTML(t, anim);
+    const rw = rt.firstElementChild;
+    rows.insertBefore(rw, rows.children[idx] || null);
+    if (anim) requestAnimationFrame(() => requestAnimationFrame(() => { rw.classList.remove('collapsed'); tabEl.classList.remove('collapsed'); track(); }));
+    else position(true);
+  } else renderPanel(false);
+}
+function addThread(){
+  const t = {id:'n'+(state.nextId++), sid:sid(), title:'New thread', sub:'', age:'now', started:false, pinned:false, msgs:[]};
+  insertThreadAt(t, pinnedCount(), true);
+  go(t.id);
+}
+function removeThread(id){
+  const idx = state.threads.findIndex(t => t.id === id);
+  if (idx < 0) return null;
+  const t = state.threads[idx], wasActive = state.active === id;
+  const next = wasActive ? (state.threads[idx + 1] || state.threads[idx - 1] || {id:'main'}).id : state.active;
+  state.threads.splice(idx, 1);
+  closeMenu();
+  const tabEl = $(`#tabs .tw[data-id="${id}"]`);
+  if (state.mode === 'new'){
+    const rw = $(`#rows .rw[data-id="${id}"]`);
+    rw && rw.classList.add('collapsed'); tabEl && tabEl.classList.add('collapsed');
+    go(next); track();
+    setTimeout(() => { rw && rw.remove(); tabEl && tabEl.remove(); position(true); }, 320);
+  } else { tabEl && tabEl.remove(); go(next); }
+  return {t, idx, wasActive};
+}
+function archive(id){
+  const info = removeThread(id); if (!info) return;
+  toast(`Archived "${info.t.title}"`, () => {
+    insertThreadAt(info.t, Math.min(info.idx, state.threads.length), true);
+    if (info.wasActive) go(info.t.id);
+  });
+}
+function applyTitle(t){
+  const tl = $(`#tabs .tab[data-id="${t.id}"] .tl`); if (tl) tl.textContent = t.title;
+  const tx = $(`#tabs .tab[data-id="${t.id}"] .tabx`); if (tx) tx.setAttribute('aria-label', 'Close ' + t.title);
+  if (state.mode === 'old') renderPanel(false);
+  else {
+    const rt = $(`#rows .rw[data-id="${t.id}"] .t`); if (rt) rt.textContent = t.title;
+    const mb = $(`#rows .rw[data-id="${t.id}"] .more`); if (mb) mb.setAttribute('aria-label', 'Options for ' + t.title);
+  }
+}
+function pin(id){
+  const t = thread(id); if (!t) return;
+  t.pinned = !t.pinned;
+  closeMenu();
+  const s = scale();
+  if (state.mode === 'new'){
+    const rows = $('#rows');
+    const tops = new Map($$('#rows .rw').map(r => [r.dataset.id, r.getBoundingClientRect().top]));
+    const oldRw = $(`#rows .rw[data-id="${id}"]`);
+    oldRw.outerHTML = rowHTML(t);
+    state.threads.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+    state.threads.forEach(x => rows.appendChild($(`#rows .rw[data-id="${x.id}"]`)));
+    $$('#rows .rw').forEach(r => {
+      const dy = (tops.get(r.dataset.id) - r.getBoundingClientRect().top) / s;
+      if (dy){ r.style.transition = 'none'; r.style.transform = `translateY(${dy}px)`; void r.offsetWidth; r.style.transition = 'transform .34s var(--ease)'; r.style.transform = ''; }
+    });
+    setTimeout(() => $$('#rows .rw').forEach(r => { r.style.transition = ''; r.style.transform = ''; }), 420);
+    track(420);
+  } else {
+    state.threads.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+    renderPanel(false);
+  }
+  const tabs = $('#tabs');
+  const tabEl = $(`#tabs .tw[data-id="${id}"]`);
+  tabEl.outerHTML = tabHTML(t);
+  state.threads.forEach(x => tabs.appendChild($(`#tabs .tw[data-id="${x.id}"]`)));
+  toast(t.pinned ? 'Pinned to top' : 'Unpinned');
+}
+function copySid(id){
+  const v = thread(id).sid;
+  const fallback = () => { const ta = document.createElement('textarea'); ta.value = v; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch(e){} ta.remove(); };
+  try { navigator.clipboard.writeText(v).catch(fallback); } catch(e){ fallback(); }
+  closeMenu(); toast('Session ID copied');
+}
+function rename(id, src){
+  closeMenu();
+  const t = thread(id); if (!t) return;
+  const host = src === 'row' ? $(`#panel .row[data-id="${id}"]`) : $(`#tabs .tab[data-id="${id}"]`);
+  const label = host && host.querySelector(src === 'row' ? '.t' : '.tl');
+  if (!host || !label) return;
+  const s = scale(), hr = host.getBoundingClientRect(), lr = label.getBoundingClientRect();
+  const inp = document.createElement('input');
+  inp.className = 'rename'; inp.value = t.title; inp.setAttribute('aria-label', 'Rename thread');
+  const left = (lr.left - hr.left) / s - 6;
+  inp.style.left = left + 'px';
+  inp.style.top = ((hr.height - 28 * s) / 2) / s + 'px';
+  inp.style.width = (src === 'row' ? hr.width / s - left - 44 : Math.max(lr.width / s + 12, 84)) + 'px';
+  host.appendChild(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = ok => { if (done) return; done = true; const v = inp.value.trim(); inp.remove(); if (ok && v && v !== t.title){ t.title = v; applyTitle(t); } };
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter'){ e.preventDefault(); finish(true); } else if (e.key === 'Escape') finish(false); });
+  inp.addEventListener('blur', () => finish(true));
+}
+
+/* ---------- menu ---------- */
+let menuEl = null, menuAnchor = null;
+function closeMenu(){
+  if (menuEl){ menuEl.remove(); menuEl = null; }
+  if (menuAnchor){ menuAnchor.classList.remove('menu-open'); const b = menuAnchor.querySelector('.more'); b && b.setAttribute('aria-expanded', 'false'); menuAnchor = null; }
+}
+function openMenu(id, where){
+  closeMenu();
+  const t = thread(id); if (!t) return;
+  const app = $('#app'), ar = app.getBoundingClientRect(), s = ar.width / 1280;
+  const m = document.createElement('div');
+  m.className = 'menu'; m.setAttribute('role', 'menu'); m.dataset.id = id; m.dataset.src = where.src;
+  m.innerHTML = `
+    <button class="mi" role="menuitem" data-m="pin">${I.pin}${t.pinned ? 'Unpin' : 'Pin'}</button>
+    <button class="mi" role="menuitem" data-m="rename">${I.pencil}Rename</button>
+    <button class="mi" role="menuitem" data-m="copy">${I.copy}Copy session ID</button>
+    <div class="msep" role="separator"></div>
+    <button class="mi" role="menuitem" data-m="archive">${I.archive}Archive</button>
+    <div class="mwrap">
+      <button class="mi" role="menuitem" aria-haspopup="menu" data-m="computer">${I.monitor}Computer<span class="chev">${I.chev}</span></button>
+      <div class="submenu" role="menu">
+        <button class="mi" role="menuitem" data-m="sub">${I.file}Files</button>
+        <button class="mi" role="menuitem" data-m="sub">${I.term}Terminal</button>
+        <button class="mi" role="menuitem" data-m="sub">${I.bot}Wake computer</button>
+      </div>
+    </div>`;
+  app.appendChild(m);
+  const mw = 236, mh = m.offsetHeight;
+  let x, y;
+  if (where.anchor){
+    const br = where.anchor.getBoundingClientRect();
+    x = (br.right - ar.left) / s - mw; y = (br.bottom - ar.top) / s + 6;
+    if (y + mh > 792) y = (br.top - ar.top) / s - mh - 6;
+    menuAnchor = where.anchor.closest('.row'); menuAnchor && menuAnchor.classList.add('menu-open');
+    where.anchor.setAttribute('aria-expanded', 'true');
+  } else {
+    x = (where.x - ar.left) / s; y = (where.y - ar.top) / s;
+    if (x + mw > 1272) x = 1272 - mw; if (y + mh > 792) y = 792 - mh;
+  }
+  m.style.left = Math.max(8, x) + 'px'; m.style.top = Math.max(8, y) + 'px';
+  menuEl = m;
+  if (where.focus) m.querySelector('.mi').focus();
+}
+function menuAction(btn){
+  const m = btn.closest('.menu'), id = m.dataset.id, src = m.dataset.src, a = btn.dataset.m;
+  if (a === 'pin') pin(id);
+  else if (a === 'rename') rename(id, src);
+  else if (a === 'copy') copySid(id);
+  else if (a === 'archive') archive(id);
+  else if (a === 'sub') closeMenu();
+}
+
+/* ---------- toast ---------- */
+let toastEl = null, toastTimer = null;
+function toast(msg, undo){
+  if (toastEl) toastEl.remove(); clearTimeout(toastTimer);
+  const el = document.createElement('div');
+  el.className = 'toast'; el.setAttribute('role', 'status');
+  el.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button>Undo</button>' : ''}`;
+  if (undo) el.querySelector('button').addEventListener('click', () => { undo(); el.remove(); });
+  $('#app').appendChild(el); toastEl = el;
+  toastTimer = setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, 4200);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const mi = e.target.closest('.menu .mi');
+  if (mi){ if (mi.dataset.m !== 'computer') menuAction(mi); return; }
+  const b = e.target.closest('[data-a]');
+  if (menuEl && !(b && b.dataset.a === 'menu')) closeMenu();
+  if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'mode'){
+    if (state.mode === b.dataset.mode) return;
+    state.mode = b.dataset.mode;
+    $$('.seg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.mode === state.mode));
+    renderPanel(true);
+  }
+  else if (a === 'open') go(b.dataset.id);
+  else if (a === 'main') go('main');
+  else if (a === 'add') addThread();
+  else if (a === 'archive') archive(b.dataset.id);
+  else if (a === 'menu') openMenu(b.dataset.id, {anchor:b, src:'row', focus:e.detail === 0});
+  else if (a === 'routines'){
+    state.routines = !state.routines;
+    b.setAttribute('aria-expanded', state.routines);
+    $('#fold').classList.toggle('closed', !state.routines);
+  }
+});
+document.addEventListener('contextmenu', e => {
+  const tab = e.target.closest('#tabs .tab');
+  if (tab && tab.dataset.id !== 'main'){ e.preventDefault(); openMenu(tab.dataset.id, {x:e.clientX, y:e.clientY, src:'tab'}); return; }
+  const row = state.mode === 'new' && e.target.closest('.tree .row[data-id]');
+  if (row && row.dataset.id !== 'main'){ e.preventDefault(); openMenu(row.dataset.id, {x:e.clientX, y:e.clientY, src:'row'}); }
+});
+document.addEventListener('keydown', e => {
+  if (menuEl){
+    const wrap = menuEl.querySelector('.mwrap');
+    const inSub = !!document.activeElement.closest('.submenu');
+    const items = inSub ? $$('.submenu .mi', menuEl) : $$('.menu > .mi, .menu > .mwrap > .mi', menuEl).filter(x => x.closest('.submenu') === null);
+    const i = items.indexOf(document.activeElement);
+    if (e.key === 'Escape'){ const a = menuAnchor && menuAnchor.querySelector('.more'); closeMenu(); a && a.focus(); }
+    else if (e.key === 'ArrowDown'){ e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    else if (e.key === 'ArrowUp'){ e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    else if (e.key === 'ArrowRight' && document.activeElement.dataset.m === 'computer'){ e.preventDefault(); wrap.classList.add('open'); $('.submenu .mi', menuEl).focus(); }
+    else if (e.key === 'ArrowLeft' && inSub){ e.preventDefault(); wrap.classList.remove('open'); $('[data-m="computer"]', menuEl).focus(); }
+    return;
+  }
+  if (!e.target.closest('.tree') || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+  const order = ['main', ...state.threads.map(t => t.id)];
+  const i = order.indexOf(state.active);
+  const n = order[Math.max(0, Math.min(order.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+  if (n !== state.active){ e.preventDefault(); go(n); const r = $(`.tree .row[data-id="${n}"] .rowmain`); r && r.focus(); }
+});
+
+/* ---------- fit to width ---------- */
+function fit(){
+  const vp = $('#viewport'), app = $('#app');
+  const s = Math.min(1, vp.clientWidth / 1280);
+  app.style.transform = `scale(${s})`;
+  vp.style.height = (800 * s) + 'px';
+  if (state.mode === 'new') position(true);
+  try { parent !== window && parent.postMessage({type:'reason-prototype-height', height: Math.ceil(document.documentElement.scrollHeight)}, '*'); } catch(e){}
+}
+addEventListener('resize', fit);
+
+renderTabs(); renderChat(); renderPanel(false); fit();
+</script>
+</body>
+</html>
