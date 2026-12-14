@@ -7,6 +7,7 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type TouchEvent,
   type ReactNode,
 } from "react";
 import {
@@ -291,6 +292,7 @@ function CaseTile({
   title,
   kind,
   line,
+  short,
   color,
   logo,
   area = "",
@@ -302,6 +304,8 @@ function CaseTile({
   title: string;
   kind: string;
   line: string;
+  /** A shorter line for phones, where the card shows it in two lines. */
+  short?: string;
   color: string;
   /** A small mark before the name, for work done under a brand. */
   logo?: ReactNode;
@@ -350,7 +354,16 @@ function CaseTile({
                 </svg>
               </span>
             </span>
-            <span className="c-case-line">{line}</span>
+            <span className="c-case-line">
+              {short ? (
+                <>
+                  <span className="c-line-full">{line}</span>
+                  <span className="c-line-short">{short}</span>
+                </>
+              ) : (
+                line
+              )}
+            </span>
             <span className="c-read">
               Read the case study <span aria-hidden>→</span>
             </span>
@@ -387,7 +400,7 @@ function CardNotes({ className, children }: { className: string; children: React
   const read = (t: EventTarget | null) => {
     const el = t as HTMLElement | null;
     // The carousel's own controls say what they do; no note over them.
-    if (!el || el.closest(".c-more-arrow, .c-more-bars, .c-more-all, .c-more-list")) return null;
+    if (!el || el.closest(".c-more-arrow, .c-more-bars, .c-more-all, .c-more-list, .c-more-controls")) return null;
     const card = el.closest<HTMLElement>("[data-note]");
     return card ? { text: card.dataset.note ?? "", title: card.dataset.title ?? "", color: card.style.getPropertyValue("--c") } : null;
   };
@@ -605,6 +618,35 @@ function MoreTile({
   };
   const open = (p: (typeof MORE)[number]) =>
     p.href ? window.location.assign(p.href) : onOpen(p.slug);
+  // Touch: a sideways swipe on the deck steps through it. Up and down is
+  // left to the page, so scrolling past the card still works. The tap that
+  // ends a swipe doesn't open the project.
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    const t = e.touches[0];
+    touch.current = { x: t.clientX, y: t.clientY };
+    swiped.current = false;
+  };
+  const onTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    const from = touch.current;
+    touch.current = null;
+    if (!from) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - from.x;
+    const dy = t.clientY - from.y;
+    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      swiped.current = true;
+      step(dx < 0 ? 1 : -1);
+    }
+  };
+  const openUnlessSwiped = () => {
+    if (swiped.current) {
+      swiped.current = false;
+      return;
+    }
+    open(cur);
+  };
   const onKey = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === "ArrowRight") {
       e.preventDefault();
@@ -624,7 +666,7 @@ function MoreTile({
       data-note={cur.line}
       data-title={cur.title}
       onClick={(e) => {
-        if (!(e.target as HTMLElement).closest("button, a")) open(cur);
+        if (!(e.target as HTMLElement).closest("button, a, .c-more-controls")) openUnlessSwiped();
       }}
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
@@ -636,7 +678,7 @@ function MoreTile({
     >
       <div className="c-tile-body">
         <Reveal>
-          <div className="c-more-stage">
+          <div className="c-more-stage" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
                 key={cur.slug}
@@ -652,7 +694,7 @@ function MoreTile({
             <button
               type="button"
               className="c-more-hit"
-              onClick={() => open(cur)}
+              onClick={openUnlessSwiped}
               aria-label={`Open ${cur.title}, ${cur.kind}. ${cur.line}`}
             />
             {MORE.map((p, j) => {
@@ -748,6 +790,23 @@ function MoreTile({
             </div>
           </div>
         </Reveal>
+      </div>
+      {/* Phones: the arrows leave the deck for a row of their own under it,
+          big enough for a thumb. Hidden on larger screens. */}
+      <div className="c-more-controls">
+        <button type="button" className="c-more-ctl" onClick={() => step(-1)} aria-label="Previous project">
+          <svg viewBox="0 0 16 16" aria-hidden>
+            <path d="M10 3.5 5.5 8l4.5 4.5" />
+          </svg>
+        </button>
+        <span className="c-more-count" aria-live="polite">
+          {i + 1} / {n}
+        </span>
+        <button type="button" className="c-more-ctl" onClick={() => step(1)} aria-label="Next project">
+          <svg viewBox="0 0 16 16" aria-hidden>
+            <path d="M6 3.5 10.5 8 6 12.5" />
+          </svg>
+        </button>
       </div>
       <div className="c-case-copy c-more-copy">
         {/* The card names the group, not whichever project is on top: these
@@ -1236,7 +1295,7 @@ export default function CraftHome() {
                     // eslint-disable-next-line @next/next/no-img-element
                     logo={<img className="c-logo" src="/hrb/hrb-logo.png" alt="" />}
                     kind="UX design · Now"
-                   
+                    short="I design the pages where people decide whether to file with H&R Block."
                     line="hrblock.com is where people decide whether to file with H&R Block. I design those pages, from the kickoff brief to a locked file in AEM. Four are live, more are locked."
                     color={C.green}
                     onOpen={openProject}
@@ -1261,7 +1320,7 @@ export default function CraftHome() {
                     slug="no2"
                     title="No. 2"
                     kind="iOS app · 2026"
-                   
+                    short="A gut-health app I designed, built, and shipped on my own."
                     line="Nobody tracks their gut until something feels off. I designed, built, and shipped an app for it on my own. Live on the App Store since March 2026."
                     color={C.yellow}
                     onOpen={openProject}
@@ -1930,7 +1989,7 @@ export default function CraftHome() {
         /* Narrower cards: the bars give way so a long name never meets the
            arrows. */
         @media (max-width: 1100px) {
-          .c-bleed .c-more-stage > .c-more-bars { display: none; }
+          .c-bleed .c-more-stage > .c-more-bars { visibility: hidden; }
           .c-bleed .c-more-arrow.is-prev { right: 68px; }
         }
         @media (max-width: 760px) {
@@ -2128,6 +2187,34 @@ export default function CraftHome() {
            so the cards stay close in height. */
         @media (hover: none) {
           .c-bleed .c-case-line { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        }
+        /* Phones: the deck takes sideways swipes (vertical scrolling still
+           belongs to the page). The gray stage holds only the deck and the
+           project's name; the arrows move to their own row in the white card
+           under it, with a count between them. Desktop is untouched. */
+        @media (hover: none) { .c-bleed .c-more-stage { touch-action: pan-y; } }
+        .c-more-controls { display: none; }
+        .c-line-short { display: none; }
+        @media (max-width: 760px) {
+          .c-bleed .c-line-full { display: none; }
+          .c-bleed .c-line-short { display: inline; }
+          .c-bleed .c-more-stage > .c-more-arrow { display: none; }
+          .c-bleed .c-more-stage > .c-more-bars { display: flex; visibility: hidden; }
+          .c-bleed .b-more .c-more-card { top: 11%; height: calc(89cqh - 38px); width: calc((89cqh - 38px) * 1.7778); left: calc(50% - (89cqh - 38px) * 0.8889); }
+          .c-bleed .b-more .c-more-tag { bottom: 11px; }
+          .c-more-controls {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-top: 12px;
+          }
+          .c-more-ctl {
+            display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+            border: 0; border-radius: 50%; background: #F1F1F3; color: var(--ink); cursor: pointer;
+            transition: transform 0.16s cubic-bezier(0.23,1,0.32,1), background-color 0.16s ease;
+          }
+          .c-more-ctl:active { transform: scale(0.94); background: #E6E6E9; }
+          .c-more-ctl:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+          .c-more-ctl svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+          .c-more-count { font-family: var(--font-geist-mono), monospace; font-size: 12px; letter-spacing: 0.02em; color: var(--muted); font-variant-numeric: tabular-nums; }
         }
       `}</style>
     </div>
