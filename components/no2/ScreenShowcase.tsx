@@ -27,7 +27,7 @@ export function PhoneRecording({ src, label, width = 260 }: { src: string; label
     <div className="pr-device" style={{ width: `min(${width}px, 78%)` }}>
       <div className="pr-phone">
         <div className="pr-screen">
-          <video ref={ref} aria-label={label} preload="none" muted loop playsInline />
+          <video disablePictureInPicture ref={ref} aria-label={label} preload="none" muted loop playsInline />
         </div>
       </div>
       <style>{`

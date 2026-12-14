@@ -29,18 +29,18 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://www.noahhadley.com"),
   title: "Noah Hadley",
   description:
-    "Product designer and builder. New grad. Open to full-time roles May 2026.",
+    "Product designer in Reno, NV, designing for H&R Block. Outside of work I build what I design, like No. 2, a gut-health app on the App Store.",
   openGraph: {
     type: "website",
     url: "https://www.noahhadley.com",
     siteName: "Noah Hadley",
-    title: "Noah Hadley — Product Designer",
-    description: "Product designer and builder. New grad. Open to full-time roles May 2026.",
+    title: "Noah Hadley, product designer",
+    description: "Product designer in Reno, NV, designing for H&R Block. Outside of work I build what I design, like No. 2, a gut-health app on the App Store.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Noah Hadley — Product Designer",
-    description: "Product designer and builder. New grad. Open to full-time roles May 2026.",
+    title: "Noah Hadley, product designer",
+    description: "Product designer in Reno, NV, designing for H&R Block. Outside of work I build what I design, like No. 2, a gut-health app on the App Store.",
   },
 };
 

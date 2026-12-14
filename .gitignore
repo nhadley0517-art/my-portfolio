@@ -40,13 +40,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Local reference projects: assets get pulled from these, never committed
-/cluely redesign/
-/Component Library/
-/crm/
-/driveway-ppf/
-/fun projects/
-/tv ui/
 
 # Full-resolution HEVC originals of the No. 2 recordings (backup only)
 /no2-demos-originals/
+
+# Local tool settings
+.claude/

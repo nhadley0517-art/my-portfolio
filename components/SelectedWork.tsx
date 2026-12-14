@@ -156,7 +156,7 @@ export default function SelectedWork() {
               style={{ borderRadius: 4 }}
             >
               {row.thumb?.type === "video" ? (
-                <video src={row.thumb.src} autoPlay muted loop playsInline />
+                <video disablePictureInPicture src={row.thumb.src} autoPlay muted loop playsInline />
               ) : row.thumb?.type === "phones" ? (
                 <>
                   <SharedPhoneSceneHost />

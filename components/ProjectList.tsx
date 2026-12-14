@@ -155,7 +155,7 @@ export default function ProjectList({ label, rows }: { label: string; rows: Proj
             transition={{ duration: 0.2, ease }}
           >
             {active.thumb.type === "video" ? (
-              <video src={active.thumb.src} autoPlay muted loop playsInline />
+              <video disablePictureInPicture src={active.thumb.src} autoPlay muted loop playsInline />
             ) : active.thumb.type === "image" ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={active.thumb.src} alt="" />

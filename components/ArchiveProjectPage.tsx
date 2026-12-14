@@ -13,7 +13,7 @@ import type { ArchiveProjectData } from "@/lib/archiveProjectsData";
 function HeroVisual({ project }: { project: ArchiveProjectData & { hero: NonNullable<ArchiveProjectData["hero"]> } }) {
   if (project.hero.type === "video") {
     return (
-      <video
+      <video disablePictureInPicture
         autoPlay
         muted
         loop

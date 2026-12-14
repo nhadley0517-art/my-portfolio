@@ -25,7 +25,7 @@ function Pad({ slug, open }: { slug: string; open: boolean }) {
   if (thumb?.type === "phones") return <PhoneSceneSlot active={open} />;
   if (thumb?.type === "video") {
     return (
-      <video
+      <video disablePictureInPicture
         src={thumb.src}
         autoPlay
         muted

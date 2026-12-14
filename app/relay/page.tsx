@@ -456,7 +456,7 @@ export default function Relay() {
             </ScrollReveal>
 
             <ScrollReveal>
-              <video
+              <video disablePictureInPicture
                 src="https://framerusercontent.com/assets/TnnCTxhtSc3f1if5XjqneZ7r1VY.mp4"
                 autoPlay
                 loop

@@ -5,7 +5,7 @@ import { join } from "node:path";
 // Generated at build time. Node runtime so we can read the logo from /public.
 export const runtime = "nodejs";
 
-export const alt = "Noah Hadley — Product Designer & Builder";
+export const alt = "Noah Hadley, product designer";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

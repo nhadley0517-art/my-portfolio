@@ -292,12 +292,12 @@ export default function CoveContent({ variant = "page", onClose }: CaseStudyCont
   const body = (
     <CasePage accent={ACCENT}>
       <CaseHeader
-        year="2026 · In development"
+        year="2026 · Concept"
         title="Cove"
         summary="A field service CRM for the businesses that keep everything running: cleaners, detailers, pest control, anyone who travels to their clients."
-        lede="A friend kept seeing service businesses run on text threads and spreadsheets, and wanted to build the CRM they actually needed. I came on as the founding designer and built the product from zero, from the design system to a working prototype."
+        lede="A friend kept seeing service businesses run on text threads and spreadsheets, and wanted to build the CRM they actually needed. I designed it as a concept, from the design system to a working prototype."
         facts={[
-          { label: "Role", lines: ["Founding product designer"] },
+          { label: "Role", lines: ["Product designer"] },
           { label: "Timeline", lines: ["May 2026 to now"] },
           { label: "Team", lines: ["Me, and one founder"] },
           { label: "Built with", lines: ["Claude Code, Next.js", "Tailwind"] },
@@ -361,7 +361,7 @@ export default function CoveContent({ variant = "page", onClose }: CaseStudyCont
 
       {/* ── Reflection ── */}
       <Block id="reflection" label="Reflection" heading="The hardest decisions were about what to leave out">
-        <p>The original scope was enormous. Getting to a focused product meant constantly asking which screen matters most and which interaction does the most work. The AI was the sharpest version of that question: every AI touchpoint that shipped earned its place by removing a real decision for the owner, not because it was technically possible.</p>
+        <p>The original scope was enormous. Getting to a focused product meant constantly asking which screen matters most and which interaction does the most work. The AI was the sharpest version of that question: every AI touchpoint that stayed earned its place by removing a real decision for the owner, not because it was technically possible.</p>
       </Block>
 
       <Block label="Next" heading="What I'd build next">

@@ -2,17 +2,17 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import Footer from "@/components/Footer";
 import CaseStudyNav from "@/components/CaseStudyNav";
-import { CaseStudyBottomNav } from "@/components/CaseStudyShell";
+import { CaseStudyBottomNav, type CaseStudyContentProps } from "@/components/CaseStudyShell";
 import { Block, Caption, CaseHeader, CasePage, Panel, PanelRow } from "@/components/case/kit";
 
-/* Unlisted case study, sent privately. Built from the same kit as No. 2 and
- * Cove. Unlike them it never redirects into the home page overlay, since
- * nothing on the home page lists it. */
+/* Reason concept. Opens in the home page overlay like the other case
+ * studies (from the More work deck), and still stands alone at /reason,
+ * which stays out of search. */
 
-const SECTIONS = [
-  { id: "overview", label: "Overview" },
+export const REASON_SLUG = "reason";
+export const REASON_SECTIONS = [
+  { id: "overview", label: "What Reason is" },
   { id: "problem", label: "Problem" },
   { id: "solution", label: "Solution" },
   { id: "before-after", label: "Before and after" },
@@ -20,7 +20,9 @@ const SECTIONS = [
   { id: "learned", label: "Learnings" },
 ];
 
-const ACCENT = "#E8862A";
+export const REASON_ACCENT = "#E8862A";
+const SECTIONS = REASON_SECTIONS;
+const ACCENT = REASON_ACCENT;
 const A = "/reason-assets";
 const PROTOTYPE = "/reason-prototype/index.html";
 
@@ -93,7 +95,47 @@ function Prototype() {
   );
 }
 
-export default function ReasonContent() {
+/** The whole app, labeled, with the part I redesigned called out. */
+function AppMap() {
+  const zones = [
+    { n: "1", name: "Teammates", body: "Your AI teammates. Chief of Staff is the default.", cls: "is-side" },
+    { n: "2", name: "The thread", body: "Where you give a teammate a task and it replies.", cls: "is-chat" },
+    { n: "3", name: "Activity panel", body: "What the teammate is doing: its computer, threads, routines and files. This is the part I redesigned.", cls: "is-panel" },
+  ];
+  return (
+    <div className="rs-map">
+      <div className="rs-map-shot">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`${A}/01-current-default.webp`}
+          width={1918}
+          height={1079}
+          loading="lazy"
+          alt="Reason's full screen. Teammates on the left, a conversation with Chief of Staff in the middle, and the Activity panel on the right."
+        />
+        {zones.map((z) => (
+          <span key={z.n} className={`rs-zone ${z.cls}`} aria-hidden>
+            <b>{z.n}</b>
+          </span>
+        ))}
+      </div>
+      <ol className="rs-map-key">
+        {zones.map((z) => (
+          <li key={z.n} className={z.cls === "is-panel" ? "is-me" : undefined}>
+            <b>{z.n}</b>
+            <div>
+              <strong>{z.name}</strong>
+              <span>{z.body}</span>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export default function ReasonContent({ variant = "page", onClose }: CaseStudyContentProps) {
+  const isOverlay = variant === "overlay";
   const body = (
     <CasePage accent={ACCENT}>
       <CaseHeader
@@ -123,12 +165,27 @@ export default function ReasonContent() {
       </CaseHeader>
 
       {/* ── Overview ── */}
-      <Block id="overview" label="Overview" heading="An AI teammate, and a panel that shows its work">
+      <Block
+        id="overview"
+        label="What Reason is"
+        heading="An AI teammate you hand work to"
+        media={
+          <>
+            <Panel style={{ minHeight: 0, padding: 24 }}>
+              <AppMap />
+            </Panel>
+            <Caption>Reason on the free plan. I only changed the panel on the right.</Caption>
+          </>
+        }
+      >
         <p>
-          I used Reason&apos;s free plan to see how it works. Reason gives you an AI teammate, Chief of Staff, that you hand tasks to. Each task runs in a thread. The Activity panel on the right shows the
-          teammate&apos;s computer, its threads, routines, and any files it makes.
+          Reason is a workspace where you give tasks to an AI teammate. The default teammate is called Chief of Staff. You ask for something in plain language, and it works on it in a thread, using a
+          computer of its own.
         </p>
-        <p>I kept running into friction in that panel, so I redesigned it.</p>
+        <p>
+          The Activity panel on the right is where you keep track of all that: the teammate&apos;s computer, its threads, its routines, and any files it makes. I used the free plan for a while, kept
+          running into friction in that panel, and redesigned it.
+        </p>
       </Block>
 
       {/* ── The problem ── */}
@@ -284,7 +341,7 @@ export default function ReasonContent() {
         heading="One tree, and only the highlight moves"
         media={
           <>
-            <Panel flush>
+            <Panel flush className="rs-crop">
               <Shot
                 src={`${A}/06-concept-full-screen.webp`}
                 width={1146}
@@ -347,7 +404,13 @@ export default function ReasonContent() {
         media={
           <>
             <Prototype />
-            <p className="ck-caption">
+            <div className="rs-proto-m">
+              <p>The prototype is a full desktop screen, so it needs a laptop or wider to use. Here it is full screen if you want a look anyway.</p>
+              <a href={PROTOTYPE} target="_blank" rel="noopener">
+                Open the prototype <span aria-hidden>↗</span>
+              </a>
+            </div>
+            <p className="ck-caption rs-proto-cap">
               Best on a laptop or wider.{" "}
               <a href={PROTOTYPE} target="_blank" rel="noopener" className="rs-link">
                 Open full screen
@@ -421,12 +484,14 @@ export default function ReasonContent() {
       <p className="rs-fine">Unofficial concept based on screenshots of Reason&apos;s free plan. Not affiliated with Reason.</p>
 
       <div style={{ marginTop: 96 }}>
-        <CaseStudyBottomNav isOverlay={false} />
+        <CaseStudyBottomNav isOverlay={isOverlay} onClose={onClose} />
       </div>
 
       <style>{CSS}</style>
     </CasePage>
   );
+
+  if (isOverlay) return <div className="cs-body">{body}</div>;
 
   return (
     <>
@@ -437,7 +502,6 @@ export default function ReasonContent() {
       </Link>
       <CaseStudyNav sections={SECTIONS} accentColor={ACCENT} card />
       <main className="cs-body">{body}</main>
-      <Footer />
     </>
   );
 }
@@ -467,7 +531,27 @@ const CSS = `
   .rs-try:active { transform: translate(-50%, -50%) scale(0.97); }
   .rs-try:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 3px; }
 
+  .rs-proto-m { display: none; }
   .rs-frame { display: block; width: 100%; height: 620px; border: 0; border-radius: 12px; background: #0a0a0a; overflow: hidden; }
+  .rs-map { display: grid; gap: 24px; width: 100%; }
+  .rs-map-shot { position: relative; border-radius: 8px; overflow: hidden; background: #111; box-shadow: 0 1px 2px rgba(23,23,23,0.08), 0 18px 40px -22px rgba(23,23,23,0.35); }
+  .rs-map-shot img { display: block; width: 100%; height: auto; }
+  .rs-zone { position: absolute; top: 0; bottom: 0; pointer-events: none; }
+  .rs-zone b { position: absolute; top: 10px; left: 10px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #171717; font-size: 12px; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
+  .rs-zone.is-side { left: 0; width: 15.6%; background: rgba(0,0,0,0.38); }
+  .rs-zone.is-chat { left: 15.6%; width: 54.6%; background: rgba(0,0,0,0.38); }
+  .rs-zone.is-panel { left: 70.2%; right: 0; border: 2px solid ${ACCENT}; border-radius: 0 8px 8px 0; }
+  .rs-zone.is-panel b { background: ${ACCENT}; color: #fff; }
+  .rs-map-key { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
+  .rs-map-key li { display: flex; gap: 10px; }
+  .rs-map-key b { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #171717; font-size: 12px; font-weight: 600; box-shadow: 0 1px 2px rgba(23,23,23,0.12); }
+  .rs-map-key li.is-me b { background: ${ACCENT}; color: #fff; }
+  .rs-map-key strong { display: block; font-size: 15px; font-weight: 500; color: #171717; }
+  .rs-map-key span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.5; color: #6B6560; }
+  @media (max-width: 760px) {
+    .rs-map-key { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .rs-zone b { top: 6px; left: 6px; width: 18px; height: 18px; font-size: 10.5px; }
+  }
   .rs-link { color: #171717; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(23,23,23,0.3); }
   .rs-link:hover { text-decoration-color: #171717; }
 
@@ -523,6 +607,14 @@ const CSS = `
     .rs-home { left: 16px; top: 16px; height: 36px; }
     .ck.ck { padding-top: 84px; }
     .rs-try { height: 38px; padding: 0 16px; font-size: 14px; }
+    /* Phones: the full screen is too small to read, so show just the panel. */
+    .rs-crop .rs-shot { aspect-ratio: 338 / 715; object-fit: cover; object-position: right top; }
+    .rs-crop { max-width: 340px; margin-inline: auto; }
+    .rs-frame, .rs-proto-cap { display: none; }
+    .rs-proto-m { display: grid; justify-items: start; gap: 20px; padding: 24px; border-radius: 12px; background: #F8F8F8; }
+    .rs-proto-m p { margin: 0; font-size: 15px; line-height: 1.55; color: #4A4541; }
+    .rs-proto-m a { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 999px; background: #171717; color: #fff; font-size: 15px; font-weight: 500; text-decoration: none; transition: transform 160ms cubic-bezier(0.23,1,0.32,1); }
+    .rs-proto-m a:active { transform: scale(0.97); }
     .rs-tree-compare { grid-template-columns: minmax(0, 1fr); gap: 32px; }
     .rs-principles { grid-template-columns: minmax(0, 1fr); }
     .rs-principle { min-height: 0; }

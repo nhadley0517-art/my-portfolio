@@ -87,7 +87,7 @@ export default function PhoneScene() {
 
   const phone = (i: number, cls: string) => (
     <div className={`ps-phone ${cls}`}>
-      <video src={NO2_PHONE_VIDEOS[i]} autoPlay muted loop playsInline />
+      <video disablePictureInPicture src={NO2_PHONE_VIDEOS[i]} autoPlay muted loop playsInline />
     </div>
   );
 

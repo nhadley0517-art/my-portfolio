@@ -13,8 +13,8 @@ import { AiCost, Baseline, DataMap, DiagramStyles, LogPaths, OnboardingGap, Ship
 export const NO2_SECTIONS = [
   { id: "problem", label: "Problem" },
   { id: "solution", label: "Solution" },
-  { id: "research", label: "Research" },
   { id: "decisions", label: "Decisions" },
+  { id: "research", label: "Research" },
   { id: "learnings", label: "Learnings" },
 ];
 
@@ -192,6 +192,44 @@ export default function No2Content({ variant = "page", onClose }: CaseStudyConte
           <p>Settings live here, along with an export that turns your history into a report you can bring to an appointment.</p>
         </Block>
 
+        {/* ── Decisions ── */}
+        <Block
+          id="decisions"
+          label="Design decision"
+          heading="AI insights would have cost money before they earned any"
+          media={
+            <>
+              <Panel>
+                <AiCost />
+              </Panel>
+              <Caption>So it didn&apos;t ship.</Caption>
+            </>
+          }
+        >
+          <p>The first plan ran every log through a model. At $0.003 a call, once a day, that&apos;s $11,000 a year at 10,000 users, before a single dollar of revenue. A rule-based engine on the phone costs nothing at any scale.</p>
+          <p>Cutting AI from the first version made the app cheaper, faster to ship, and more honest about what it is.</p>
+        </Block>
+
+        <Block
+          label="Design decision"
+          heading="Streaks and history were my call, not a request"
+          media={
+            <>
+              <PanelRow>
+                <Panel tall>
+                  <Shot src="/home-screen-first-iteration.png" alt="An early pass of the home screen" />
+                </Panel>
+                <Panel tall>
+                  <Shot src="/calendar-screen-first-iteration.png" alt="An early pass of the history calendar" />
+                </Panel>
+              </PanelRow>
+              <Caption>Early passes. The shipped versions are above.</Caption>
+            </>
+          }
+        >
+          <p>Daily-use health apps live or die on habit. A visible calendar and a small reward loop are a known way to keep people coming back, so I added them on judgment, not because someone asked.</p>
+        </Block>
+
         {/* ── Research ── */}
         <Block
           id="research"
@@ -251,44 +289,6 @@ export default function No2Content({ variant = "page", onClose }: CaseStudyConte
           }
         >
           <p>Some people know their type the second they&apos;re done. Making them tap through symptoms, frequency, and notes every time was friction nobody asked for. Quick Log is for them; the full flow is still there for everyone else.</p>
-        </Block>
-
-        {/* ── Decisions ── */}
-        <Block
-          id="decisions"
-          label="Design decision"
-          heading="AI insights would have cost money before they earned any"
-          media={
-            <>
-              <Panel>
-                <AiCost />
-              </Panel>
-              <Caption>So it didn&apos;t ship.</Caption>
-            </>
-          }
-        >
-          <p>The first plan ran every log through a model. At $0.003 a call, once a day, that&apos;s $11,000 a year at 10,000 users, before a single dollar of revenue. A rule-based engine on the phone costs nothing at any scale.</p>
-          <p>Cutting AI from the first version made the app cheaper, faster to ship, and more honest about what it is.</p>
-        </Block>
-
-        <Block
-          label="Design decision"
-          heading="Streaks and history were my call, not a request"
-          media={
-            <>
-              <PanelRow>
-                <Panel tall>
-                  <Shot src="/home-screen-first-iteration.png" alt="An early pass of the home screen" />
-                </Panel>
-                <Panel tall>
-                  <Shot src="/calendar-screen-first-iteration.png" alt="An early pass of the history calendar" />
-                </Panel>
-              </PanelRow>
-              <Caption>Early passes. The shipped versions are above.</Caption>
-            </>
-          }
-        >
-          <p>Daily-use health apps live or die on habit. A visible calendar and a small reward loop are a known way to keep people coming back, so I added them on judgment, not because someone asked.</p>
         </Block>
 
         {/* ── Learnings ── */}

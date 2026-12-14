@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { SideNav } from "@/components/hadley/side-nav";
+import TopDrawer from "@/components/craft/TopDrawer";
 
 interface Section {
   id: string;
@@ -26,6 +27,11 @@ const KEY = "cs-nav-collapsed";
 /** Room the overlay gives up on each side for the nav: margin, nav, gap. */
 const SPACE = { open: 24 + 216 + 16, shut: 24 + 60 + 16 };
 
+/** Below this width the open nav and the overlay can't both fit, so the
+ *  side nav gives way to the drawer at the top, the same one the home page
+ *  uses on smaller screens. */
+const NARROW = "(max-width: 1519px)";
+
 /** A bullet stands in for each section's icon. */
 const Dot = () => <span className="block size-[5px] rounded-full bg-current" aria-hidden />;
 
@@ -35,21 +41,51 @@ const Dot = () => <span className="block size-[5px] rounded-full bg-current" ari
  *  alone: nothing is measured, so nothing can drift. */
 export default function CaseStudyNav({ sections, inline = false, fullscreen = false }: CaseStudyNavProps) {
   const [activeId, setActiveId] = useState(sections[0]?.id ?? "");
-  const [shut, setShut] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [narrow, setNarrow] = useState(false);
+  // On a narrow screen the nav is shut unless it's been opened just now.
+  const [floatOpen, setFloatOpen] = useState(false);
+  const shut = narrow ? !floatOpen : saved;
+  const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
+
+  useEffect(() => {
+    const mq = window.matchMedia(NARROW);
+    const on = () => {
+      setNarrow(mq.matches);
+      setFloatOpen(false);
+    };
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+
+  // A floating nav closes on any press outside it.
+  useEffect(() => {
+    if (!narrow || !floatOpen) return;
+    const away = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setFloatOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [narrow, floatOpen]);
 
   // Remembered between case studies; on a first visit, open only where
   // there's room beside the overlay for the full width.
   useEffect(() => {
-    let saved: string | null = null;
+    let stored: string | null = null;
     try {
-      saved = localStorage.getItem(KEY);
+      stored = localStorage.getItem(KEY);
     } catch {}
-    setShut(saved ? saved === "1" : window.innerWidth < 1600);
+    setSaved(stored ? stored === "1" : window.innerWidth < 1600);
   }, []);
 
   const toggle = (next: boolean) => {
-    setShut(next);
+    if (narrow) {
+      setFloatOpen(!next);
+      return;
+    }
+    setSaved(next);
     try {
       localStorage.setItem(KEY, next ? "1" : "0");
     } catch {}
@@ -59,11 +95,11 @@ export default function CaseStudyNav({ sections, inline = false, fullscreen = fa
   useEffect(() => {
     if (!inline) return;
     const root = document.documentElement;
-    root.style.setProperty("--cs-side", `${shut ? SPACE.shut : SPACE.open}px`);
+    root.style.setProperty("--cs-side", `${shut || narrow ? SPACE.shut : SPACE.open}px`);
     return () => {
       root.style.removeProperty("--cs-side");
     };
-  }, [shut, inline]);
+  }, [shut, narrow, inline]);
 
   const getScroller = (): Window | Element => (inline && document.querySelector(".bento-overlay-scroll")) || window;
 
@@ -97,6 +133,7 @@ export default function CaseStudyNav({ sections, inline = false, fullscreen = fa
     const id = sections.find((s) => s.label === label)?.id;
     const el = id && document.getElementById(id);
     if (!id || !el) return;
+    if (narrow) setFloatOpen(false);
     // Set straight away: smooth scrolling throttles scroll events, and the
     // last one can land short of a long jump.
     setActiveId(id);
@@ -112,8 +149,22 @@ export default function CaseStudyNav({ sections, inline = false, fullscreen = fa
   const items = sections.map((s) => ({ label: s.label, icon: <Dot /> }));
   const active = sections.find((s) => s.id === activeId)?.label;
 
+  if (inline && narrow) {
+    return (
+      <>
+        <TopDrawer className="td-case" items={items} active={active} onNavigate={go} />
+        <style>{`
+        /* Centered in the strip above the case study's shell. */
+        .td.td-case { z-index: 302; top: max(4px, calc((100vh - min(90vh, 900px)) / 4 - 18px)); }
+        .td.td-case .td-pill { height: 32px; }
+        .td.td-case .td-panel { top: 40px; }
+      `}</style>
+      </>
+    );
+  }
+
   return (
-    <div className={`cs-sidenav${inline ? " is-overlay" : ""}${fullscreen ? " is-fullscreen" : ""}`}>
+    <div ref={ref} className={`cs-sidenav${inline ? " is-overlay" : ""}${fullscreen ? " is-fullscreen" : ""}${narrow ? " is-narrow" : ""}${narrow && floatOpen ? " is-float" : ""}`}>
       <SideNav title="Sections" items={items} active={active} onNavigate={go} collapsed={shut} onCollapsedChange={toggle} radius={12} />
       <style>{`
         .cs-sidenav { display: none; position: fixed; left: 24px; top: 96px; z-index: 40; }
@@ -128,6 +179,11 @@ export default function CaseStudyNav({ sections, inline = false, fullscreen = fa
           z-index: 301;
         }
         .cs-sidenav.is-overlay.is-fullscreen { left: 24px; right: auto; top: 24px; }
+        /* Narrow: the shell starts 100px in, so the collapsed nav sits at
+           24px. Anchored by its left edge there, so opening grows it over
+           the page instead of off the screen. */
+        .cs-sidenav.is-overlay.is-narrow { left: 24px; right: auto; }
+        .cs-sidenav.is-float { filter: drop-shadow(0 16px 32px rgba(19,24,27,0.16)); }
         @media (min-width: 1440px) { .cs-sidenav { display: block; } }
         @media (min-width: 1024px) { .cs-sidenav.is-overlay { display: block; } }
       `}</style>

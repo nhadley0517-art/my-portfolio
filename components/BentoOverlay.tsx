@@ -48,6 +48,8 @@ interface BentoOverlayCtx {
   openSlug: (slug: string, opts?: { morph?: boolean }) => void;
   close: () => void;
   morphSlug: string | null;
+  /** True while anything is open, so the page behind can hold still. */
+  isOpen: boolean;
 }
 
 const Ctx = createContext<BentoOverlayCtx | null>(null);
@@ -320,7 +322,7 @@ export function BentoOverlayProvider({
   const fullscreen = !!state && fullscreenKey === state.key;
 
   return (
-    <Ctx.Provider value={{ open, openSlug, close, morphSlug: state?.morphSlug ?? null }}>
+    <Ctx.Provider value={{ open, openSlug, close, morphSlug: state?.morphSlug ?? null, isOpen: !!state }}>
       {children}
       {/* Its own separate portal, not a descendant of the backdrop/panel
           tree below — Framer Motion sets transform/will-change inline on

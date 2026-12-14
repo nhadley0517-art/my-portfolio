@@ -25,7 +25,7 @@ export const CASE = {
   label: "#928C88",
   hair: "rgba(23,23,23,0.08)",
   column: 960,
-  measure: 580,
+  measure: 510,
   radius: 12,
 };
 
@@ -134,9 +134,9 @@ export function Half({ label, heading, children, media }: { label: string; headi
 }
 
 /** A soft gray panel that holds one piece of media, centered in it. */
-export function Panel({ children, tall, flush, style }: { children: ReactNode; tall?: boolean; flush?: boolean; style?: CSSProperties }) {
+export function Panel({ children, tall, flush, style, className }: { children: ReactNode; tall?: boolean; flush?: boolean; style?: CSSProperties; className?: string }) {
   return (
-    <div className={`ck-panel${tall ? " is-tall" : ""}${flush ? " is-flush" : ""}`} style={style}>
+    <div className={`ck-panel${tall ? " is-tall" : ""}${flush ? " is-flush" : ""}${className ? ` ${className}` : ""}`} style={style}>
       {children}
     </div>
   );
@@ -172,7 +172,7 @@ export function LoopVideo({ src, label, ratio = "16 / 9", eager }: { src: string
     return () => io.disconnect();
   }, [src]);
   return (
-    <video
+    <video disablePictureInPicture
       ref={ref}
       src={eager ? src : undefined}
       autoPlay={eager}
@@ -283,7 +283,9 @@ const KIT_CSS = `
        measured against the room it actually has, and scales to fit. */
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
-    min-height: 480px; padding: 48px 32px;
+    /* The panel fits what it holds. A fixed height left small drawings
+       floating in a big gray box. Phones ask for room with is-tall. */
+    min-height: 0; padding: 64px 40px;
     border-radius: ${CASE.radius}px; background: var(--ck-panel); overflow: hidden;
   }
   .ck-panel.is-tall { min-height: 640px; }
