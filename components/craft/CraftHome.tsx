@@ -24,7 +24,7 @@ import { PhoneSceneSlot, SharedPhoneSceneHost } from "@/components/PhoneScene";
 import Footer from "@/components/Footer";
 import { SideNav } from "@/components/hadley/side-nav";
 import { SegmentedControl } from "@/components/hadley/segmented-control";
-import Playground from "@/components/craft/Playground";
+import Playground, { Clip } from "@/components/craft/Playground";
 import { Reveal, reducedMotion } from "@/components/craft/dither";
 import Diorama from "@/components/craft/Diorama";
 import TopDrawer from "@/components/craft/TopDrawer";
@@ -1271,8 +1271,7 @@ export default function CraftHome() {
                   >
                     {BLEED ? (
                       <span className="c-walk">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src="/hrb/hrb-austin-walk.webp" alt="" />
+                        <Clip name="hrb" />
                       </span>
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -2019,27 +2018,11 @@ export default function CraftHome() {
            on the other cards. The camera holds on the top, then moves in on
            the headline, the band about you, How it works, the appointment
            card, the reasons to upload early, Review and file, and the last
-           call to action, then glides back up to the top it started from. One image, moved with
-           transform only. */
+           call to action, then glides back up to the top it started from. It is a
+           real video: zooming one image live came out blurry in Safari. */
         .c-bleed .b-hrb .c-case-media { background: #fff; }
         .c-walk { position: absolute; inset: 0; overflow: hidden; }
-        .c-walk img {
-          display: block; width: 100%; height: auto; max-width: none;
-          transform-origin: 0 0; will-change: transform;
-          animation: c-walk 22.3s infinite;
-        }
-        @keyframes c-walk {
-          0.00%, 7.62% { transform: translate(0.000%, 0.000%) scale(1.0000); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); } /* top */
-          11.66%, 19.28% { transform: translate(-98.077%, -9.761%) scale(1.9231); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); } /* headline */
-          23.32%, 30.94% { transform: translate(-11.538%, -24.370%) scale(1.1538); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); } /* about you */
-          34.98%, 42.60% { transform: translate(-7.333%, -67.456%) scale(2.0000); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); } /* how it works */
-          46.64%, 54.26% { transform: translate(-145.000%, -102.657%) scale(3.0000); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); } /* appointment card */
-          58.30%, 65.92% { transform: translate(-5.556%, -57.123%) scale(1.1111); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); } /* upload early */
-          69.96%, 77.58% { transform: translate(-3.571%, -67.713%) scale(1.0714); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); } /* review and file */
-          81.61%, 89.24% { transform: translate(-12.500%, -95.986%) scale(1.2500); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); } /* next step */
-          100% { transform: translate(0.000%, 0.000%) scale(1.0000); } /* back up to the top, where it starts */
-        }
-        @media (prefers-reduced-motion: reduce) { .c-walk img { animation: none; } }
+        .c-walk video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
         /* Driveway: the whole recording, zooms and all, as on the live
            site. The stage is 16:9 like the recording, so it fits exactly. */
         .c-dw-fit { position: absolute; inset: 0; overflow: hidden; }

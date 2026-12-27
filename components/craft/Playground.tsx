@@ -59,7 +59,7 @@ function PlayTile({ title, meta, color, stage, ratio, href, order, children }: T
 
 /** A silent clip. It loads as it nears the screen and only runs while it's on
  *  it, so a wall of video stays light. Reduced motion keeps the still. */
-function Clip({ name }: { name: string }) {
+export function Clip({ name }: { name: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const inView = useInView(ref, { margin: "120px" });
 
