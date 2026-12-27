@@ -11,11 +11,8 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const SEARCH_ITEMS = [
   "Still",
   "No. 2",
-  "Driveway Auto Spa",
   "Cove",
   "Loop",
-  "Profile Card",
-  "Character Limit",
 ].map((label, i) => ({ label, hint: String(i + 1).padStart(3, "0") }));
 
 /** What autoplay types; "" means backspace to empty. */
@@ -130,18 +127,19 @@ export function CharacterDemo() {
 }
 
 /** The real profile card, stretching between its phone and desktop layouts on
- *  its own until someone grabs it. */
-export function ProfileDemo() {
+ *  its own until someone grabs it. `still` keeps it at its phone size, for
+ *  spots too narrow to stretch in. */
+export function ProfileDemo({ still = false }: { still?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref);
   const [view, setView] = useState<"phone" | "desktop">("phone");
   const [hands, setHands] = useState(false);
 
   useEffect(() => {
-    if (hands || !inView) return;
+    if (still || hands || !inView) return;
     const id = setInterval(() => setView((x) => (x === "phone" ? "desktop" : "phone")), 3200);
     return () => clearInterval(id);
-  }, [hands, inView]);
+  }, [still, hands, inView]);
 
   // Grabbing the card switches the whole page out of text selection until the
   // pointer lets go anywhere, so the drag only ever moves the card.
@@ -160,7 +158,7 @@ export function ProfileDemo() {
   };
 
   return (
-    <div ref={ref} className="flex w-full select-none justify-center" onPointerDownCapture={startStretch}>
+    <div ref={ref} className="flex w-full select-none justify-center" onPointerDownCapture={still ? undefined : startStretch}>
       <ProfileCard
         name="Noah Hadley"
         handle="NoahUXUI"

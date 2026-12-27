@@ -21,16 +21,11 @@ import { createPortal } from "react-dom";
 import { useBentoOverlay } from "@/components/BentoOverlay";
 import { MORPH_TRANSITION, morphLayoutId } from "@/components/MorphHero";
 import { PhoneSceneSlot, SharedPhoneSceneHost } from "@/components/PhoneScene";
-import LoopHero from "@/components/LoopHero";
 import Footer from "@/components/Footer";
 import { SideNav } from "@/components/hadley/side-nav";
 import { SegmentedControl } from "@/components/hadley/segmented-control";
-import {
-  CharacterDemo,
-  ProfileDemo,
-  SearchDemo,
-} from "@/components/craft/demos";
-import { PosterDeck, Reveal, reducedMotion } from "@/components/craft/dither";
+import Playground from "@/components/craft/Playground";
+import { Reveal, reducedMotion } from "@/components/craft/dither";
 import Diorama from "@/components/craft/Diorama";
 import TopDrawer from "@/components/craft/TopDrawer";
 import { POSTS } from "@/content/posts";
@@ -39,7 +34,6 @@ import { formatDate } from "@/components/WritingPost";
 const EMAIL = "nhadley0517@gmail.com";
 const LINKEDIN = "https://www.linkedin.com/in/noah-hadley/";
 const X_URL = "https://x.com/NoahUXUI";
-const STILL_DEMO = "/tvos%20demo.mp4";
 
 /** Pops of color, turned up. Each project owns one, used for its hover. */
 const C = {
@@ -258,32 +252,6 @@ const AREA = BLEED
 const NO_MORPH = new Set(["hr-block"]);
 
 const colorVar = (color: string) => ({ "--c": color }) as CSSProperties;
-
-/** One piece of work. `span` is out of six columns. */
-function Tile({
-  span,
-  title,
-  meta,
-  color,
-  children,
-}: {
-  span: 2 | 3 | 4 | 6;
-  title: string;
-  meta: string;
-  color: string;
-  children: ReactNode;
-}) {
-  return (
-    <figure className={`c-tile c-span-${span}`} style={colorVar(color)}>
-      <div className="c-tile-body">
-        <Reveal>{children}</Reveal>
-      </div>
-      <figcaption>
-        <span className="c-chip">{title}</span> {meta}
-      </figcaption>
-    </figure>
-  );
-}
 
 /** A case study: the product work, so it gets the room and says what it
  *  was and what came of it, and the media opens the full story. */
@@ -1382,77 +1350,7 @@ export default function CraftHome() {
                   ))}
                 </ol>
               ) : (
-                <div className="c-grid">
-                  <Tile
-                    span={2}
-                    title="Character Limit"
-                    meta="40 characters, try it"
-                    color={C.orange}
-                  >
-                    <div className="c-plinth">
-                      <CharacterDemo />
-                    </div>
-                  </Tile>
-                  <Tile
-                    span={4}
-                    title="Loop"
-                    meta="Pixel art that plays as music, try it"
-                    color={C.pink}
-                  >
-                    <div className="c-plinth is-loop">
-                      <LoopHero />
-                    </div>
-                  </Tile>
-                  <Tile
-                    span={4}
-                    title="Profile Card"
-                    meta="Phone to desktop, drag the edge"
-                    color={C.purple}
-                  >
-                    <div className="c-plinth is-wide">
-                      <div className="c-shrink">
-                        <ProfileDemo />
-                      </div>
-                    </div>
-                  </Tile>
-                  <Tile
-                    span={2}
-                    title="Posters"
-                    meta="Made outside any brief"
-                    color={C.yellow}
-                  >
-                    <div className="c-plinth is-deck">
-                      <PosterDeck />
-                    </div>
-                  </Tile>
-                  <Tile
-                    span={4}
-                    title="Still"
-                    meta="Concept TV interface"
-                    color={C.orange}
-                  >
-                    <div className="c-still">
-                      <video disablePictureInPicture
-                        src={STILL_DEMO}
-                        autoPlay
-                        muted
-                        loop
-                        playsInline
-                        poster="/craft/still-1.jpg"
-                      />
-                    </div>
-                  </Tile>
-                  <Tile
-                    span={2}
-                    title="Search Bar"
-                    meta="Type to filter"
-                    color={C.blue}
-                  >
-                    <div className="c-plinth">
-                      <SearchDemo />
-                    </div>
-                  </Tile>
-                </div>
+                <Playground />
               )}
             </motion.div>
           </AnimatePresence>
